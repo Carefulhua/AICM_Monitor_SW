@@ -67,3 +67,8 @@
 - 原「上传MES(04)」改名为「手动测试MES上传」，工序固定 `TEST-海思拓手动测试工序`。
 - 新增「DIP功能测上传」，上传逻辑完全相同（04 按 7 项拆条 + 05 过站），工序固定 `TEST-海思拓DIP功能测试`。
 - `mes/protocol.py` 的 `build_test_results` / `build_test_results_05` 增加 `process` 参数（默认手动工序）；`mes/client.py` 的 `upload` / `upload_transit` 透传该参数；上传期间两个按钮同时禁用，结束后同时恢复。
+
+## 2026-12-03 工厂分支精简页面
+- `Factory` 分支独立维护工厂版：删除「曲线」「报文」「发送」三个页签及对应面板文件（`ui/panel_curves.py`、`ui/panel_log.py`、`ui/panel_send.py`）与 `tests/test_logpanel.py`。
+- 工厂版仅保留「判定」「总览」「相机」「IO 状态」四页；帧数据仍全部落库，仅不再做界面渲染。
+- `dev` 分支保留完整页面，工厂版通过 `Factory` 分支单独打包。

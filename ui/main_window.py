@@ -28,16 +28,10 @@ from mes.protocol import (PROCESS_DIP, PROCESS_MANUAL, build_test_results,
 from mes.report import TestItem, TestResult
 from mes.transport import HttpConfig, send as mes_send
 from ui.panel_camera import CameraPanel
-from ui.panel_curves import CurvesPanel
 from ui.panel_io import IOPanel
-from ui.panel_log import LogPanel
 from ui.panel_overview import OverviewPanel
-from ui.panel_send import SendPanel
 from ui.panel_verdict import VerdictPanel
 from ui.widgets import BLUE, DARK, GREEN, RED, TEXT_DIM, YELLOW
-
-MAX_LOG_PER_TICK = 200
-LOG_RENDER_DIV = 5  # 报文日志渲染降频: 每 5 个刷新周期(100ms)渲染一次 = 500ms
 
 
 def _style_btn(btn: QPushButton, color: str):
@@ -63,9 +57,7 @@ class MainWindow(QMainWindow):
         self.storage = DataStorage(cfg.get("database", "data/dvtest.db"))
         self._refresh_count = 0
         self._t_start = None
-        self._dropped = 0
-        self._log_queue: deque = deque(maxlen=4000)
-        self._log_visible = False
+        self._frame_queue: deque = deque(maxlen=4000)
         self._testing = False
         self._mes_busy = False
         self.mes_upload_done.connect(self._on_mes_upload_done)
@@ -170,17 +162,11 @@ class MainWindow(QMainWindow):
         self.overview = OverviewPanel(self.model, self.limits)
         self.camera = CameraPanel(self.model)
         self.io = IOPanel(self.model)
-        self.curves = CurvesPanel(self.model)
-        self.log = LogPanel(self.model)
-        self.send = SendPanel(self.decoder.db, self._send_can)
         self.verdict = VerdictPanel(self.model, self.limits)
         self.tabs.addTab(self.verdict, "判定")
         self.tabs.addTab(self.overview, "总览")
         self.tabs.addTab(self.camera, "相机")
         self.tabs.addTab(self.io, "IO 状态")
-        self.tabs.addTab(self.curves, "曲线")
-        self.tabs.addTab(self.log, "报文")
-        self.tabs.addTab(self.send, "发送")
         self.setCentralWidget(self.tabs)
 
         self.status = QLabel("未连接")
@@ -212,7 +198,6 @@ class MainWindow(QMainWindow):
             self.source.stop_receiving()
             self.source.close()
             self.source = None
-            self._log_visible = False
             self.connect_btn.setText("连接")
             self.connect_btn.setEnabled(True)
             self.start_btn.setEnabled(False)
@@ -267,9 +252,6 @@ class MainWindow(QMainWindow):
             self.model.frame_count = 0
             self.model.recorded = 0
             self._t_start = time.time()
-            self.curves.clear_all()
-            self.log.clear_rows()
-            self._log_visible = True
             self.source.start_receiving(self.on_frame)
             self._start_test_mode()
             self.start_btn.setText("停止")
@@ -277,7 +259,6 @@ class MainWindow(QMainWindow):
         else:
             self._stop_test_mode()
             self.source.stop_receiving()
-            self._log_visible = False
             self._t_start = None
             self._testing = False
             self.start_btn.setText("启动测试")
@@ -286,29 +267,19 @@ class MainWindow(QMainWindow):
     def on_frame(self, frame):
         # 回调运行在仿真/采集线程：只做纯数据层操作，Qt 与 SQLite 留到主线程 on_refresh 处理
         self.model.record(frame.can_id, frame.data, frame.timestamp)
-        self._log_queue.append(frame)
+        self._frame_queue.append(frame)
 
     def on_refresh(self):
         self.model.refresh()
         self.overview.refresh()
         self.camera.refresh()
         self.io.refresh()
-        if self._t_start is not None:
-            rel = time.time() - self._t_start
-            self.curves.push(rel)
-        # 主线程排空帧队列：落库全部帧，报文日志降频渲染
-        batch = []
-        while self._log_queue:
-            f = self._log_queue.popleft()
+        # 主线程排空帧队列并落库
+        while self._frame_queue:
+            f = self._frame_queue.popleft()
             msg = self.decoder.db.get_message(f.can_id)
             name = msg.name if msg else ""
             self.storage.add_frame(f.timestamp, f.can_id, name, f.data)
-            batch.append(f)
-        if self._log_visible and batch and self._refresh_count % LOG_RENDER_DIV == 0:
-            self._dropped += max(0, len(batch) - MAX_LOG_PER_TICK)
-            self.log.add_frames(batch[-MAX_LOG_PER_TICK:])
-        elif self._log_visible:
-            self._dropped += len(batch)
         self._refresh_count += 1
         if self._refresh_count % 5 == 0:
             now = time.time()
@@ -331,19 +302,11 @@ class MainWindow(QMainWindow):
                 model = model.split(":", 1)[1] if ":" in model else model
             src = f"硬件 {model}" if model else "硬件"
         lost = self.model.frame_count - self.model.recorded
-        dropped = f" | 日志丢弃: {self._dropped}" if self._dropped else ""
         self.status.setText(
             f"数据源: {src} | 帧: {self.model.frame_count} | 未解析: {lost}"
             f" | 报文超时: {len(timeouts)}"
             + (f" ({', '.join(timeouts)})" if timeouts else "")
-            + f" | 异常通道: {n_alarm}"
-            + dropped)
-
-    # ---- 发送面板回调 ----
-    def _send_can(self, can_id: int, data: bytes) -> bool:
-        if self.source is None:
-            return False
-        return bool(self.source.send(can_id, data))
+            + f" | 异常通道: {n_alarm}")
 
     # ---- DV 产线模式 ----
     # 0x680 DVtest_Switch 报文编码: byte0=DV_Switch, byte1=HSD_Mask, 其余默认0
@@ -392,11 +355,8 @@ class MainWindow(QMainWindow):
                                     f"已导出:\n{path}_signals.csv\n{path}_frames.csv")
 
     def on_clear_all(self):
-        self.curves.clear_all()
-        self.log.clear_rows()
         self.model.frame_count = 0
         self.model.recorded = 0
-        self._dropped = 0
         self._t_start = time.time()
         self.storage.clear_all()
         self.verdict.reset()
