@@ -23,7 +23,8 @@ from data.verdict import collect_verdict
 from mes import audit as mes_audit
 from mes.client import (UploadPolicy, UploadResult, upload as mes_upload,
                         upload_transit as mes_upload_transit)
-from mes.protocol import build_test_results, build_test_results_05, parse_response
+from mes.protocol import (PROCESS_DIP, PROCESS_MANUAL, build_test_results,
+                          build_test_results_05, parse_response)
 from mes.report import TestItem, TestResult
 from mes.transport import HttpConfig, send as mes_send
 from ui.panel_camera import CameraPanel
@@ -147,13 +148,23 @@ class MainWindow(QMainWindow):
         self.sn_edit.returnPressed.connect(self._on_sn_scan)
         tb.addWidget(self.sn_edit)
 
-        self.mes_btn = QPushButton("上传MES(04)")
+        self.mes_btn = QPushButton("手动测试MES上传")
         _style_btn(self.mes_btn, "#9c27b0")
         self.mes_btn.setEnabled(bool(self.cfg.get("mes", {}).get("enabled")))
-        self.mes_btn.setToolTip("按 config/mes.json 的工位参数上传测试结果"
-                                "（enabled=false 时不发送）")
-        self.mes_btn.clicked.connect(self.on_upload_mes)
+        self.mes_btn.setToolTip("手动测试工序上传 MES 测试结果与过站"
+                                "（工序 TEST-海思拓手动测试工序）")
+        self.mes_btn.clicked.connect(lambda: self.on_upload_mes(PROCESS_MANUAL))
         tb.addWidget(self.mes_btn)
+
+        self.mes_dip_btn = QPushButton("DIP功能测上传")
+        _style_btn(self.mes_dip_btn, "#7b1fa2")
+        self.mes_dip_btn.setEnabled(bool(self.cfg.get("mes", {}).get("enabled")))
+        self.mes_dip_btn.setToolTip("DIP 功能测工序上传 MES 测试结果与过站"
+                                    "（工序 TEST-海思拓DIP功能测试）")
+        self.mes_dip_btn.clicked.connect(lambda: self.on_upload_mes(PROCESS_DIP))
+        tb.addWidget(self.mes_dip_btn)
+
+        self.mes_btns = (self.mes_btn, self.mes_dip_btn)
 
         self.tabs = QTabWidget()
         self.overview = OverviewPanel(self.model, self.limits)
@@ -426,14 +437,15 @@ class MainWindow(QMainWindow):
         """MES 相关落盘目录：与数据库同目录（exe 下即 exe 所在目录的 data/）。"""
         return Path(self.cfg.get("database", "data/dvtest.db")).parent
 
-    def _dump_mes_payload(self, result: TestResult) -> None:
+    def _dump_mes_payload(self, result: TestResult, process: str) -> None:
         """把本次上传内容写到 data/mes_last_upload.{json,txt}，便于断网时核对。
 
         04（可能多条拆条）+ 05（过站，OK/NG 都写）全部写入。判定结果与检测项在 json 里。
         写盘失败不阻断上传（现场优先保证报文发出）。
         """
         out_dir = self._mes_out_dir()
-        commands = list(build_test_results(result)) + build_test_results_05(result)
+        commands = (list(build_test_results(result, process))
+                    + build_test_results_05(result, process))
         try:
             out_dir.mkdir(parents=True, exist_ok=True)
             (out_dir / "mes_last_upload.json").write_text(
@@ -454,7 +466,7 @@ class MainWindow(QMainWindow):
         self.sn_edit.setFocus()
         self.sn_edit.selectAll()
 
-    def on_upload_mes(self):
+    def on_upload_mes(self, process: str = PROCESS_MANUAL):
         if self._mes_busy:
             return
         mes_cfg = self._mes_config()
@@ -473,7 +485,7 @@ class MainWindow(QMainWindow):
         result = TestResult(
             operator=mes_cfg.get("operator", ""),
             sn=sn,
-            process=mes_cfg.get("process", ""),
+            process=process,
             resource=mes_cfg.get("resource", ""),
             machine=mes_cfg.get("machine", ""),
             fixture=mes_cfg.get("fixture", ""),
@@ -481,26 +493,29 @@ class MainWindow(QMainWindow):
                                      time.localtime(self._t_start or time.time())),
             items=items,
         )
-        self._dump_mes_payload(result)
+        self._dump_mes_payload(result, process)
         http_cfg = HttpConfig(url=mes_cfg["url"],
                               mode=mes_cfg.get("mode", "form"),
                               timeout_s=float(mes_cfg.get("timeout_s", 15)),
                               verify_tls=bool(mes_cfg.get("verify_tls", False)))
         self._mes_busy = True
-        self.mes_btn.setEnabled(False)
-        self._show_mes_status("MES 上传中…（超时/重试在后台进行，界面可继续操作）",
-                              TEXT_DIM)
-        threading.Thread(target=self._run_mes_upload, args=(result, http_cfg),
-                         daemon=True).start()
+        for btn in self.mes_btns:
+            btn.setEnabled(False)
+        self._show_mes_status(f"MES 上传中（{process}）…"
+                              "（超时/重试在后台进行，界面可继续操作）", TEXT_DIM)
+        threading.Thread(target=self._run_mes_upload,
+                         args=(result, http_cfg, process), daemon=True).start()
 
-    def _run_mes_upload(self, result: TestResult, http_cfg: HttpConfig) -> None:
+    def _run_mes_upload(self, result: TestResult, http_cfg: HttpConfig,
+                        process: str) -> None:
         """后台线程：先发 04（测试结果，每 7 项一条），再发 05（过站，OK/NG 都发）。
 
         每次请求与响应都追加到 data/mes_send.log，供现场事后核对。
         """
         log_path = self._mes_out_dir() / "mes_send.log"
         mes_audit.log(log_path, "BEGIN",
-                      f"SN={result.sn} verdict={result.verdict} url={http_cfg.url}")
+                      f"SN={result.sn} process={process} verdict={result.verdict} "
+                      f"url={http_cfg.url}")
 
         def send(cmd: str):
             mes_audit.log(log_path, "SEND", cmd)
@@ -514,9 +529,10 @@ class MainWindow(QMainWindow):
 
         try:
             # ① 04：上传测试结果（可能多条）
-            outcome_04 = mes_upload(result, send, UploadPolicy())
+            outcome_04 = mes_upload(result, send, UploadPolicy(), process=process)
             # ② 05：过站，始终发送；NG 时携带 NG 检测项
-            outcome_05 = mes_upload_transit(result, send, UploadPolicy())
+            outcome_05 = mes_upload_transit(result, send, UploadPolicy(),
+                                            process=process)
             # ③ 综合 04/05 结果
             kind = outcome_04.kind
             reason = outcome_04.reason
@@ -547,7 +563,9 @@ class MainWindow(QMainWindow):
 
     def _on_mes_upload_done(self, outcome, result: TestResult) -> None:
         self._mes_busy = False
-        self.mes_btn.setEnabled(bool(self._mes_config().get("enabled")))
+        enabled = bool(self._mes_config().get("enabled"))
+        for btn in self.mes_btns:
+            btn.setEnabled(enabled)
         self._show_mes_outcome(outcome, result)
         # 回到 SN 框并全选，下一次扫码直接覆盖上一件
         self.sn_edit.setFocus()
