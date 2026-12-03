@@ -8,6 +8,8 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 - 数据流：`can_driver/`（3 套适配器）→ `data/model.py:record()` 收帧 + `refresh()` 定时快照 → `data/decoder.py` 解码 → `ui/` 面板。
 - CAN 适配器：ZLG 官方 WinUSB 库 / ZQWL CDC 库（`zlg_can.py`，`PCAN:` 前缀路由 → [pcan_adapter.py](can_driver/pcan_adapter.py)）。
 - MES 链路：`mes/report.py`（数据模型）→ `mes/protocol.py`（commandString 组包/解析）→ `mes/client.py`（编排/重试）→ `mes/transport.py`（urllib HTTP）。04 命令格式见 docs/decisions.md。
+- MES 自动上传（2026-12-03，仅 `Factory-DIP`/`Factory-Manual`）：扫码并启动测试后，判定结果（PASS/FAIL + NG 项集合）连续稳定 3 秒自动上传；同一 SN 只传一次，网络失败 30 秒后重试，重新扫码/重启测试解除；停止测试时数据充足则补发一次。工厂版界面不再有上传按钮；`dev` 完整版仍保留两个按钮，尚未同步自动上传。
+- MES 工序由 `config/mes.json.process` 固定，不再由按钮选择：`Factory-DIP` = `TEST-海思拓DIP功能测试`，`Factory-Manual` = `TEST-海思拓手动测试工序`；两分支仅此配置不同，均基于精简后的 `Factory`（判定/总览/相机/IO 四页）。
 - MES 上传口径（2026-11-06）：白名单 26 路传原始数值，其余自动判定项按 PASS=1/FAIL=0 追加（约 142 项，7 项/条），MES 结论与判定页一致。
 - 替代判限：MES 参数。
 
@@ -29,7 +31,7 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 
 ```bash
 # UI/协议验证（Windows anaconda，offscreen）
-/mnt/c/ProgramData/anaconda3/python.exe tests/mes_ui_check.py   # MES 04 全链路
+/mnt/c/ProgramData/anaconda3/python.exe tests/mes_ui_check.py   # MES 自动上传全链路（判定稳定→04/05）
 /mnt/c/ProgramData/anaconda3/python.exe tests/smoke_ui.py       # 解码/故障注入/CSV/自动判定冒烟
 python3 tests/test_limits.py                                     # 限值判定单测
 python3 tests/test_verdict.py                                    # 自动判定汇总单测
@@ -51,4 +53,4 @@ python3 tools/gen_limits.py                                      # 从固件 DV_
 - CAN3/CAN4 互联报错根因 = 该对无终端电阻（6 对中唯一两端都无端接），非固件问题。
 - MES 04 分隔符：字段间 `;`、检测项内 `,`（曾两次弄错，详见 docs/decisions.md）。
 
-Source: docs/decisions.md + git history; verified 2026-10-14.
+Source: docs/decisions.md + git history; MES 自动上传部分 verified 2026-12-03.

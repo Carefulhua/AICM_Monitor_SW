@@ -3,7 +3,7 @@
 ## Project
 
 - Root: /mnt/c/can_closed（Windows C:\can_closed）
-- Repository: git@github.com:Carefulhua/AICM_Monitor_SW.git (branch dev)
+- Repository: git@github.com:Carefulhua/AICM_Monitor_SW.git（分支：`dev` 完整版 / `Factory` 精简工厂版 / `Factory-DIP` DIP 功能测 / `Factory-Manual` 手动测试）
 
 ## Agent State
 
