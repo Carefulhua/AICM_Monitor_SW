@@ -5,6 +5,7 @@
   "cycle_ms": 100,
   "timeout_factor": 3,
   "simulation": false,
+  "variant": "Factory-Manual",
   "zlg": {
     "device": null,
     "device_index": 0,
