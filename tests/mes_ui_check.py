@@ -53,7 +53,7 @@ def main():
     # 隔离落盘：测试不要覆盖现场 data/mes_last_upload.*
     cfg["database"] = str(Path(tempfile.mkdtemp(prefix="mes_ui_check_")) / "dvtest.db")
     cfg["mes"].update(enabled=True, mode="form", operator="EMP001",
-                      process="Station001", resource="Res001",
+                      resource="Res001",
                       machine="MachineNo", fixture="Fixture001",
                       url=f"http://127.0.0.1:{server.server_port}/mesateapi.asmx")
 
@@ -64,6 +64,7 @@ def main():
     win = mw.MainWindow(decoder, model, cfg)
     win.show()
     assert win.mes_btn.isEnabled(), "enabled=true should enable the MES button"
+    assert win.mes_dip_btn.isEnabled(), "enabled=true should enable the DIP MES button"
 
     def check():
         try:
@@ -101,6 +102,8 @@ def _wait_mes(win, app, timeout_s: float = 30.0) -> None:
 def _check(win, mw, app):
     items = win._collect_mes_items()
     assert items, "no items collected from simulator"
+    assert win.mes_btn.text() == "手动测试MES上传", win.mes_btn.text()
+    assert win.mes_dip_btn.text() == "DIP功能测上传", win.mes_dip_btn.text()
     print(f"channels={len(win.model.channels)} items={len(items)}")
 
     # 扫码枪回车只落到 SN 框，不应触发上传
@@ -149,6 +152,16 @@ def _check(win, mw, app):
     assert any("RESP" in line and "OK;" in line for line in log_lines), log_lines
     assert any(line.startswith("") and "BEGIN" in line for line in log_lines), log_lines
 
+    # DIP 功能测按钮：同一上传逻辑，工序名切换为 TEST-海思拓DIP功能测试
+    RECEIVED.clear()
+    win.on_upload_mes(mw.PROCESS_DIP)
+    _wait_mes(win, app)
+    assert win.mes_status.text().startswith("MES 接收"), win.mes_status.text()
+    assert len(RECEIVED) == expected, f"DIP expects {expected} commands, got {len(RECEIVED)}"
+    assert all(c.split(";")[3] == mw.PROCESS_DIP for c in RECEIVED), RECEIVED[:2]
+    assert RECEIVED[n04].split(";")[3] == mw.PROCESS_DIP, RECEIVED[n04]
+    print("DIP process upload: OK")
+
     RECEIVED.clear()
 
     def _ng_send(cmd, cfg):
@@ -178,12 +191,14 @@ def _check(win, mw, app):
         assert blocked_s < 0.3, f"on_upload_mes blocked GUI for {blocked_s:.2f}s"
         assert win._mes_busy, "upload should still be running in background"
         assert not win.mes_btn.isEnabled(), "button must be disabled while uploading"
+        assert not win.mes_dip_btn.isEnabled(), "DIP button must be disabled while uploading"
         _wait_mes(win, app)
     finally:
         mw.mes_send = real_send
     print(f"non-blocking: returned in {blocked_s:.3f}s, status:", win.mes_status.text())
     assert win.mes_status.text().startswith("MES 接收"), win.mes_status.text()
     assert win.mes_btn.isEnabled(), "button must be re-enabled after upload"
+    assert win.mes_dip_btn.isEnabled(), "DIP button must be re-enabled after upload"
 
     win.cfg["mes"]["channels"] = ["VBATT_P", "IGN", "DC17V"]
     only = win._collect_mes_items()

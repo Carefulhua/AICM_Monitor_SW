@@ -5,7 +5,6 @@
   "timeout_s": 15,
   "verify_tls": false,
   "operator": "",
-  "process": "DIP-下线",
   "resource": "",
   "machine": "",
   "fixture": "",

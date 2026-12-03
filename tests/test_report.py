@@ -9,7 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from mes.protocol import build_test_results, build_test_results_05  # noqa: E402
+from mes.protocol import (PROCESS_DIP, build_test_results,
+                          build_test_results_05)  # noqa: E402
 from mes.report import TestItem, TestResult  # noqa: E402
 
 
@@ -81,6 +82,13 @@ def main():
     assert cmd_05_ng.count(";") == 9, cmd_05_ng
     assert cmd_05_ng.split(";")[8] == "NG", cmd_05_ng
     assert cmd_05_ng.split(";")[9] == "IGN:0", cmd_05_ng
+
+    # DIP 功能测：结构不变，仅段 3 工序名称切换
+    dip_04 = build_test_results(_result(items[:2]), PROCESS_DIP)[0]
+    assert dip_04.split(";")[3] == PROCESS_DIP, dip_04
+    dip_05 = build_test_results_05(result, PROCESS_DIP)[0]
+    assert dip_05.split(";")[3] == PROCESS_DIP, dip_05
+    assert dip_05.split(";")[8] == "NG", dip_05
 
     print("TEST PASS")
 
