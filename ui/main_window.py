@@ -59,6 +59,7 @@ class MainWindow(QMainWindow):
         self.decoder = decoder
         self.model = model
         self.cfg = cfg
+        self.variant = str(cfg.get("variant") or "").strip()
         self.source = None
         self.limits = Limits.load(cfg["limits"]) if cfg.get("limits") else Limits()
         self.storage = DataStorage(cfg.get("database", "data/dvtest.db"))
@@ -76,7 +77,8 @@ class MainWindow(QMainWindow):
         self._mes_pending_sn: str | None = None
         self.mes_upload_done.connect(self._on_mes_upload_done)
 
-        self.setWindowTitle("AICM-NT4K DV监控界面")
+        self.setWindowTitle("AICM-NT4K DV监控界面"
+                            + (f" - {self.variant}" if self.variant else ""))
         avail = QGuiApplication.primaryScreen().availableGeometry()
         w = min(cfg.get("window", {}).get("width", 1500), avail.width() - 80)
         h = min(cfg.get("window", {}).get("height", 900), avail.height() - 80)
@@ -155,7 +157,9 @@ class MainWindow(QMainWindow):
         tb.addWidget(self.sn_edit)
 
         tb.addWidget(QLabel("  MES"))
-        self.mes_mode_label = QLabel(f"{self._mes_process_short()} · 自动上传")
+        self.mes_mode_label = QLabel(
+            (f"{self.variant} · " if self.variant else "")
+            + f"{self._mes_process_short()} · 自动上传")
         self.mes_mode_label.setStyleSheet(
             f"color: {TEXT_DIM}; padding: 0 8px; font-weight: bold;")
         tb.addWidget(self.mes_mode_label)

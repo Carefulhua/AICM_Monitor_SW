@@ -95,6 +95,10 @@ def main():
     assert not hasattr(win, "mes_btn"), "manual MES upload button should be removed"
     assert not hasattr(win, "mes_dip_btn"), "DIP MES upload button should be removed"
     assert "自动上传" in win.mes_mode_label.text(), win.mes_mode_label.text()
+    variant = cfg.get("variant")
+    assert variant, "config/app.json must define variant"
+    assert variant in win.windowTitle(), win.windowTitle()
+    assert variant in win.mes_mode_label.text(), win.mes_mode_label.text()
 
     state = {"checked": False}
 

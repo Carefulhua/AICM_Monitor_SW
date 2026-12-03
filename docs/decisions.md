@@ -78,3 +78,8 @@
 - 上传成功后锁定该 SN；重新扫码或重新启动测试解除锁定。网络失败进入 **30 秒冷却**，冷却结束后若判定仍稳定则自动重试；停止测试时若尚未上传且数据充足，用最后一次判定补发一次。
 - 工序名称改由发布版本固定（`config/mes.json.process`），不再由按钮选择：`Factory-DIP` 用 `TEST-海思拓DIP功能测试`，`Factory-Manual` 用 `TEST-海思拓手动测试工序`。
 - 两个工厂版本都基于 `Factory`（仅保留判定/总览/相机/IO 四页），自动上传逻辑完全相同，仅 `process` 配置不同。
+
+## 2026-12-03 界面显示版本分支名
+- `config/app.json` 新增 `variant`：`Factory-DIP` / `Factory-Manual`。
+- 窗口标题显示 `AICM-NT4K DV监控界面 - <variant>`，工具栏 MES 标签显示 `<variant> · <工序短名> · 自动上传`，现场可直接区分两个软件。
+- 分支名只用于展示，不参与 MES 报文；MES 工序仍由 `config/mes.json.process` 决定。
