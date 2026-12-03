@@ -1,4 +1,4 @@
-"""offscreen 验证 MES 上传链路：SN 输入 -> 04 组包 -> HTTP 发送 -> 状态显示。
+"""offscreen 验证 MES 自动上传链路：扫码 -> 判定稳定 -> 04/05 自动发送 -> 状态显示。
 
 用本地 HTTP 服务模拟 MES（回 OK / NG），不依赖真实 MES 即可验证 UI 接线。
 用法: python tests/mes_ui_check.py
@@ -16,7 +16,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from mes.protocol import build_test_results, parse_response
+from mes.protocol import parse_response
 
 RECEIVED: list[str] = []
 
@@ -36,11 +36,36 @@ class _MesStub(BaseHTTPRequestHandler):
         pass
 
 
+def _pump(app, seconds: float) -> None:
+    end = time.time() + seconds
+    while time.time() < end:
+        app.processEvents()
+        time.sleep(0.02)
+
+
+def _wait_until(app, predicate, timeout_s: float = 30.0) -> None:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        app.processEvents()
+        if predicate():
+            return
+        time.sleep(0.02)
+    raise AssertionError("condition not met within timeout")
+
+
+def _wait_mes(win, app, timeout_s: float = 30.0) -> None:
+    """MES 上传在后台线程跑，这里泵事件循环等它结束。"""
+    _wait_until(app, lambda: not win._mes_busy, timeout_s)
+    app.processEvents()
+    assert not win._mes_busy, "MES upload did not finish within timeout"
+
+
 def main():
     server = HTTPServer(("127.0.0.1", 0), _MesStub)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    from PyQt5.QtCore import QTimer
+    from PyQt5.QtCore import Qt, QTimer
+    from PyQt5.QtTest import QTest
     from PyQt5.QtWidgets import QApplication
 
     from main import load_config
@@ -56,70 +81,70 @@ def main():
                       resource="Res001",
                       machine="MachineNo", fixture="Fixture001",
                       url=f"http://127.0.0.1:{server.server_port}/mesateapi.asmx")
+    assert cfg["mes"].get("process"), "config/mes.json must define the MES process"
 
     decoder = Decoder.load(cfg["dbc"], cfg["signals"])
     model = BusModel(decoder)
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     win = mw.MainWindow(decoder, model, cfg)
+    # 测试缩短稳定窗口，避免等满 3 秒
+    win.MES_STABLE_SECONDS = 0.5
+    win.MES_RETRY_COOLDOWN_S = 0.5
     win.show()
-    assert win.mes_btn.isEnabled(), "enabled=true should enable the MES button"
-    assert win.mes_dip_btn.isEnabled(), "enabled=true should enable the DIP MES button"
+    assert not hasattr(win, "mes_btn"), "manual MES upload button should be removed"
+    assert not hasattr(win, "mes_dip_btn"), "DIP MES upload button should be removed"
+    assert "自动上传" in win.mes_mode_label.text(), win.mes_mode_label.text()
 
-    def check():
-        try:
-            _check(win, mw, app)
-            print("MES UI CHECK PASS")
-        except Exception:
-            import traceback
-            traceback.print_exc()
-            app.exit(1)
-        else:
-            app.quit()
+    state = {"checked": False}
 
-    def connect_sim():
+    def connect_scan_start():
         win.source_cb.setCurrentIndex(1)
         win.on_connect()
+        # 扫码枪回车只落到 SN 框，不应触发上传
+        before = len(RECEIVED)
+        win.sn_edit.setText("  SN20261014001 \r\n")
+        QTest.keyClick(win.sn_edit, Qt.Key_Return)
+        app.processEvents()
+        assert len(RECEIVED) == before, "扫码不应立即触发 MES 上传"
+        assert win.sn_edit.text() == "SN20261014001", repr(win.sn_edit.text())
+        print("scan -> SN box only, no immediate upload: OK")
+        win.on_start()
 
-    QTimer.singleShot(300, connect_sim)
-    QTimer.singleShot(600, win.on_start)
-    QTimer.singleShot(4500, check)
+    def poll():
+        if state["checked"]:
+            return
+        if win._mes_uploaded_sn == "SN20261014001" and not win._mes_busy:
+            state["checked"] = True
+            poll_timer.stop()
+            try:
+                _check(win, mw, app)
+                print("MES UI CHECK PASS")
+            except Exception:
+                import traceback
+                traceback.print_exc()
+                app.exit(1)
+            else:
+                app.quit()
+
+    QTimer.singleShot(300, connect_scan_start)
+    poll_timer = QTimer()
+    poll_timer.timeout.connect(poll)
+    poll_timer.start(200)
+    QTimer.singleShot(30000, lambda: (not state["checked"]) and app.exit(2))
     rc = app.exec_()
     server.shutdown()
     sys.exit(rc)
 
 
-def _wait_mes(win, app, timeout_s: float = 30.0) -> None:
-    """MES 上传在后台线程跑，这里泵事件循环等它结束。"""
-    deadline = time.time() + timeout_s
-    while win._mes_busy and time.time() < deadline:
-        app.processEvents()
-        time.sleep(0.02)
-    app.processEvents()
-    assert not win._mes_busy, "MES upload did not finish within timeout"
-
-
 def _check(win, mw, app):
     items = win._collect_mes_items()
     assert items, "no items collected from simulator"
-    assert win.mes_btn.text() == "手动测试MES上传", win.mes_btn.text()
-    assert win.mes_dip_btn.text() == "DIP功能测上传", win.mes_dip_btn.text()
     print(f"channels={len(win.model.channels)} items={len(items)}")
 
-    # 扫码枪回车只落到 SN 框，不应触发上传
-    from PyQt5.QtCore import Qt
-    from PyQt5.QtTest import QTest
-    before = len(RECEIVED)
-    win.sn_edit.setText("  SN20261014001 \r\n")
-    QTest.keyClick(win.sn_edit, Qt.Key_Return)
-    app.processEvents()
-    assert len(RECEIVED) == before, "回车不应触发 MES 上传"
-    assert win.sn_edit.text() == "SN20261014001", repr(win.sn_edit.text())
-    print("scan -> SN box only, no upload: OK")
-
-    win.sn_edit.setText("SN20261014001")
-    win.on_upload_mes()
-    _wait_mes(win, app)
+    process = win._mes_process()
+    print("process:", process)
+    assert process in (mw.PROCESS_MANUAL, mw.PROCESS_DIP), process
     print("status:", win.mes_status.text())
     print("commands:", len(RECEIVED))
     for cmd in RECEIVED:
@@ -136,7 +161,13 @@ def _check(win, mw, app):
     assert len(RECEIVED) == expected, f"expected {expected} commands, got {len(RECEIVED)}"
     for c in RECEIVED[:n04]:
         assert len(c.split(";")[8].split(",")) <= 7, c
+    assert all(c.split(";")[3] == process for c in RECEIVED), RECEIVED[:2]
     assert RECEIVED[n04].split(";")[8] == ("OK" if verdict_ok else "NG"), RECEIVED[n04]
+
+    # 同一 SN 只自动上传一次
+    n_before = len(RECEIVED)
+    _pump(app, 2.0)
+    assert len(RECEIVED) == n_before, "same SN must not be uploaded twice"
 
     dump_dir = Path(win.cfg["database"]).parent
     dump_json = dump_dir / "mes_last_upload.json"
@@ -152,16 +183,7 @@ def _check(win, mw, app):
     assert any("RESP" in line and "OK;" in line for line in log_lines), log_lines
     assert any(line.startswith("") and "BEGIN" in line for line in log_lines), log_lines
 
-    # DIP 功能测按钮：同一上传逻辑，工序名切换为 TEST-海思拓DIP功能测试
-    RECEIVED.clear()
-    win.on_upload_mes(mw.PROCESS_DIP)
-    _wait_mes(win, app)
-    assert win.mes_status.text().startswith("MES 接收"), win.mes_status.text()
-    assert len(RECEIVED) == expected, f"DIP expects {expected} commands, got {len(RECEIVED)}"
-    assert all(c.split(";")[3] == mw.PROCESS_DIP for c in RECEIVED), RECEIVED[:2]
-    assert RECEIVED[n04].split(";")[3] == mw.PROCESS_DIP, RECEIVED[n04]
-    print("DIP process upload: OK")
-
+    # MES 业务拒绝：自动上传后状态栏显示原因，且不重复重试
     RECEIVED.clear()
 
     def _ng_send(cmd, cfg):
@@ -169,13 +191,16 @@ def _check(win, mw, app):
 
     real_send = mw.mes_send
     mw.mes_send = _ng_send
+    win._mes_uploaded_sn = None
+    win._mes_last_sig = None
+    win._mes_stable_since = None
+    win._mes_next_retry_at = 0.0
     try:
-        win.on_upload_mes()
-        _wait_mes(win, app)
+        _wait_until(app, lambda: not win._mes_busy
+                    and "工单不存在" in win.mes_status.text())
     finally:
         mw.mes_send = real_send
     print("NG status:", win.mes_status.text())
-    assert "工单不存在" in win.mes_status.text(), win.mes_status.text()
     assert "已发 0/" in win.mes_status.text(), win.mes_status.text()
 
     # 慢速 MES：上传必须立即返回（界面不卡），结果随后经信号回填
@@ -184,21 +209,35 @@ def _check(win, mw, app):
         return "<ATECommandCodeResult>OK;</ATECommandCodeResult>"
 
     mw.mes_send = _slow_send
+    win._mes_uploaded_sn = None
+    win._mes_last_sig = None
+    win._mes_stable_since = None
+    win._mes_next_retry_at = 0.0
     try:
         t0 = time.time()
-        win.on_upload_mes()
+        started = win._start_mes_upload(win.sn_edit.text().strip(),
+                                        win._mes_process())
         blocked_s = time.time() - t0
-        assert blocked_s < 0.3, f"on_upload_mes blocked GUI for {blocked_s:.2f}s"
+        assert started, "upload should start"
+        assert blocked_s < 0.3, f"_start_mes_upload blocked GUI for {blocked_s:.2f}s"
         assert win._mes_busy, "upload should still be running in background"
-        assert not win.mes_btn.isEnabled(), "button must be disabled while uploading"
-        assert not win.mes_dip_btn.isEnabled(), "DIP button must be disabled while uploading"
         _wait_mes(win, app)
     finally:
         mw.mes_send = real_send
     print(f"non-blocking: returned in {blocked_s:.3f}s, status:", win.mes_status.text())
     assert win.mes_status.text().startswith("MES 接收"), win.mes_status.text()
-    assert win.mes_btn.isEnabled(), "button must be re-enabled after upload"
-    assert win.mes_dip_btn.isEnabled(), "DIP button must be re-enabled after upload"
+
+    # 新 SN：重新扫码后允许再次自动上传，且命令中的 SN 必须切换
+    RECEIVED.clear()
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtTest import QTest
+    win.sn_edit.setText("SN20261014002\r\n")
+    QTest.keyClick(win.sn_edit, Qt.Key_Return)
+    _wait_until(app, lambda: win._mes_uploaded_sn == "SN20261014002"
+                and not win._mes_busy)
+    assert RECEIVED, "new SN should trigger a new auto upload"
+    assert all(c.split(";")[2] == "SN20261014002" for c in RECEIVED), RECEIVED[:2]
+    print("new SN auto upload: OK")
 
     win.cfg["mes"]["channels"] = ["VBATT_P", "IGN", "DC17V"]
     only = win._collect_mes_items()

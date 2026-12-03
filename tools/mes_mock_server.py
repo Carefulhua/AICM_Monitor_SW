@@ -2,7 +2,7 @@
 
 用途：不在工厂网络时，验证上位机实际发出去的内容。
 把 config/mes.json 的 url 临时改成 http://127.0.0.1:<端口>/WebService/MesATEApi.asmx/ATECommandCode
-后点「手动测试MES上传 / DIP功能测上传」，本服务会把每条 04 打印到控制台并追加写入接收日志。
+后扫码并启动测试，判定稳定后自动上传；本服务会把每条 04 打印到控制台并追加写入接收日志。
 
 用法：
     python tools/mes_mock_server.py            # 监听 0.0.0.0:8090，回 OK
@@ -104,7 +104,7 @@ table{{border-collapse:collapse}} td{{padding:2px 12px 2px 0}}
 <h1>最近收到的 04（最多 50 条，倒序）</h1>
 <ul>{rows}</ul>
 <p class="dim">这里只显示「带 commandString 的请求」。直接浏览器刷新本页不带参数，所以不会新增记录。<br>
-把 <code>config/mes.json</code> 的 url 指到 <code>http://127.0.0.1:{cls.port}/WebService/MesATEApi.asmx/ATECommandCode</code>，再在界面点「手动测试MES上传 / DIP功能测上传」。</p>
+把 <code>config/mes.json</code> 的 url 指到 <code>http://127.0.0.1:{cls.port}/WebService/MesATEApi.asmx/ATECommandCode</code>，再扫码并启动测试，判定稳定后会自动上传。</p>
 </body></html>"""
         data = body.encode("utf-8")
         self.send_response(200)
@@ -141,7 +141,7 @@ def main() -> int:
     print(f"本地 MES 桩已启动: http://127.0.0.1:{args.port}/WebService/MesATEApi.asmx/ATECommandCode")
     print(f"接收日志: {log_path}")
     print(f"回复: {'NG;' + args.ng + ';' if args.ng else 'OK;'}")
-    print("把 config/mes.json 的 url 指向上面的地址后，点「手动测试MES上传 / DIP功能测上传」。Ctrl+C 退出。")
+    print("把 config/mes.json 的 url 指向上面的地址后，扫码并启动测试，判定稳定后会自动上传。Ctrl+C 退出。")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

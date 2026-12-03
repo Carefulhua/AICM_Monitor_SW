@@ -5,6 +5,7 @@
   "timeout_s": 15,
   "verify_tls": false,
   "operator": "",
+  "process": "TEST-海思拓DIP功能测试",
   "resource": "",
   "machine": "",
   "fixture": "",

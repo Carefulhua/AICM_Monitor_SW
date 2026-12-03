@@ -81,7 +81,7 @@ MCU 只在 `0x655 MCUTempData` 里给 20 个 `xx_Status` 位（`DV_CAN.c` 的 `G
 
 限值表由 `tools/gen_limits.py` 从 `DV_CAN.c` 源码解析生成（15 路：`VCC_12V` 11.4~12.64、`VBATT_P` 22.8~25.2 等），**固件改窗口后需重跑**：`python tools/gen_limits.py`。固件不设窗口的通道由 `MANUAL_LIMITS`（工艺）补充：温度 9 路 **0~85℃**；`AD1`/`AD2`/`IGN`/`TBOX_WP` **小于 1V 合格**（上界开区间，且 `ignore_status` 忽略固件从未赋值的状态位）；`CAN0_INH` **17~21V 合格**。`HSD1~7`、CPU 负载仍回退为纯 MCU 状态位判定。判定实现见 `data/limits.py:Limits.judge()`。
 
-MES 04 上传口径：白名单 26 路继续上传原始数值；其余自动判定项（状态位、报文接收）按 PASS=1 / FAIL=0 追加，保证 MES 整机结论与「判定」页一致（当前约 142 项，按 7 项/条自动拆条）。`TestResult.to_json()` 对外只输出 `{..., "items": ["名称:数值", ...], "verdict": "OK"|"NG"}`（`mes/report.py`），上下限/逐项判定仅供内部计算，不进 JSON。04 `commandString` 为 9 段：`04;DQ2206ZSC0160;{SN};{工序名称};;;;{时间};项:值,...`，工序名称随上传按钮切换（`TEST-海思拓手动测试工序` / `TEST-海思拓DIP功能测试`），每条最多 7 项、超限拆条；05 过站 `05;` 同前缀，段 9 为 `OK`/`NG`，NG 时段 10 带上位机 NG 项。
+MES 04 上传口径：白名单 26 路继续上传原始数值；其余自动判定项（状态位、报文接收）按 PASS=1 / FAIL=0 追加，保证 MES 整机结论与「判定」页一致（当前约 142 项，按 7 项/条自动拆条）。`TestResult.to_json()` 对外只输出 `{..., "items": ["名称:数值", ...], "verdict": "OK"|"NG"}`（`mes/report.py`），上下限/逐项判定仅供内部计算，不进 JSON。04 `commandString` 为 9 段：`04;DQ2206ZSC0160;{SN};{工序名称};;;;{时间};项:值,...`，工序名称由发布版本固定（`config/mes.json.process`：`TEST-海思拓手动测试工序` / `TEST-海思拓DIP功能测试`），每条最多 7 项、超限拆条；05 过站 `05;` 同前缀，段 9 为 `OK`/`NG`，NG 时段 10 带上位机 NG 项。界面不再提供上传按钮：扫码并启动测试后，判定连续稳定 3 秒自动上传一次，同一 SN 只传一次；网络失败 30 秒后重试，重新扫码或重启测试解除锁定。
 
 ### 3.y 自动判定
 
