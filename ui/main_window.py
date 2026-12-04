@@ -4,6 +4,7 @@ from __future__ import annotations
 import threading
 import time
 from collections import deque
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -154,7 +155,7 @@ class MainWindow(QMainWindow):
 
         tb.addWidget(QLabel("  SN"))
         self.sn_edit = QLineEdit()
-        self.sn_edit.setPlaceholderText("扫码或输入序号")
+        self.sn_edit.setPlaceholderText("扫描12位SN（YYMMDD+6位序号）")
         self.sn_edit.setFixedWidth(180)
         self.sn_edit.returnPressed.connect(self._on_sn_scan)
         tb.addWidget(self.sn_edit)
@@ -459,24 +460,46 @@ class MainWindow(QMainWindow):
         return super().eventFilter(obj, event)
 
     def _on_sn_scan(self) -> None:
-        """扫码枪回车：把 SN 落到输入框并开始新的判定周期。
+        """扫码枪回车：只保留 12 位数字 SN，并开始新的判定周期。
 
-        扫码枪以键盘方式输入，末尾通常带 CR/LF 或空格；这里统一去掉空白。
-        保留原大小写，不做业务格式校验（SN 规则由 MES 定义）。
+        SN 规则：12 位数字 = 6 位日期 YYMMDD + 6 位序列号，例如 260917000320。
+        扫码枪可能带空格/CR/LF 或其它字符，这里只提取数字；
+        超过 12 位截断，不足 12 位或日期非法时提示重扫，不启动新周期。
         判定结果稳定后由 `_on_mes_auto_tick` 自动上传，不需要按钮。
         """
-        sn = self.sn_edit.text().strip()
-        self.sn_edit.setText(sn)
+        digits = "".join(ch for ch in self.sn_edit.text() if ch.isdigit())[:12]
+        self.sn_edit.setText(digits)
         self.sn_edit.setFocus()
         self.sn_edit.selectAll()
+
+        if not digits:
+            self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
+            return
+        if len(digits) != 12:
+            self._show_mes_status(
+                f"SN 需为 12 位数字（当前 {len(digits)} 位），请重新扫码", RED)
+            return
+        if not self._sn_date_valid(digits):
+            self._show_mes_status(
+                f"SN 前 6 位不是有效日期（YYMMDD）：{digits[:6]}", RED)
+            return
+
+        sn = digits
         self.verdict.reset()
         self._reset_mes_cycle(scanned=True)
         if not self._mes_config().get("enabled"):
             self._show_mes_status("MES 未启用（config/mes.json enabled=false）", YELLOW)
-        elif sn:
-            self._show_mes_status(f"已扫码 {sn}，等待判定稳定后自动上传", TEXT_DIM)
         else:
-            self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
+            self._show_mes_status(f"已扫码 {sn}，等待判定稳定后自动上传", TEXT_DIM)
+
+    @staticmethod
+    def _sn_date_valid(sn: str) -> bool:
+        """前 6 位是否为有效 YYMMDD 日期。"""
+        try:
+            datetime.strptime(sn[:6], "%y%m%d")
+        except ValueError:
+            return False
+        return True
 
     def _mes_process(self) -> str:
         """当前版本固定的 MES 工序名称（由 config/mes.json 的 process 指定）。"""
