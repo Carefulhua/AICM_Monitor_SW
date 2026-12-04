@@ -2,8 +2,8 @@
 
 - Updated: 2026-12-04
 - Branch: Factory-DIP（`Factory-Manual` 同步）
-- Commit: Factory-DIP 进行中（SN 12 位校验）；上一提交 `37a5598`、Factory-Manual `971e756`
-- Session focus: 双工厂版本 + 判定稳定后自动上传 + 界面显示分支名 + USB 扫码枪自动填 SN + SN 12 位数字校验
+- Commit: Factory-DIP `371d7f5`、Factory-Manual `5040e3f`（SN 严格校验）
+- Session focus: 双工厂版本 + 判定稳定后自动上传 + 界面显示分支名 + USB 扫码枪自动填 SN + SN 严格校验
 
 ## Current Objective
 
