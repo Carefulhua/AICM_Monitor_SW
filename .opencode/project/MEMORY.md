@@ -12,6 +12,7 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 - MES 工序由 `config/mes.json.process` 固定，不再由按钮选择：`Factory-DIP` = `TEST-海思拓DIP功能测试`，`Factory-Manual` = `TEST-海思拓手动测试工序`；两分支仅此配置不同，均基于精简后的 `Factory`（判定/总览/相机/IO 四页）。
 - 界面区分版本（2026-12-03）：`config/app.json.variant` 固定为 `Factory-DIP` / `Factory-Manual`；窗口标题 `AICM-NT4K DV监控界面 - <variant>`，工具栏 `MES <variant> · <工序短名> · 自动上传`。variant 仅展示，不进入 MES 报文。
 - USB 扫码枪（2026-12-04）：扫码枪=键盘输入；主窗口启动即聚焦 SN 框，并用应用级事件过滤器把非输入控件上的可打印字符与回车转入 SN 框，扫完自动填入 SN。弹窗打开时不拦截。扫码回车不立即上传，仅重置判定周期。
+- SN 规则（2026-12-04）：只保留 12 位数字 = 6 位 `YYMMDD` 日期 + 6 位序列号（如 `260917000320`）；不足 12 位或日期非法时红色提示重扫，不启动新判定周期；序列号前导零保留，MES 按字符串原样透传。
 - MES 上传口径（2026-11-06）：白名单 26 路传原始数值，其余自动判定项按 PASS=1/FAIL=0 追加（约 142 项，7 项/条），MES 结论与判定页一致。
 - 替代判限：MES 参数。
 

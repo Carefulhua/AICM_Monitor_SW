@@ -110,26 +110,42 @@ def main():
         # 焦点在按钮上时扫描，按键也应自动转入 SN 框
         win.start_btn.setFocus()
         app.processEvents()
-        QTest.keyClicks(win.start_btn, "SN20261014001")
-        QTest.keyClick(win.start_btn, Qt.Key_Return)
+        QTest.keyClicks(win.start_btn, "2")  # 首字符把焦点抢到 SN 框
+        QTest.keyClicks(win.sn_edit, "60917000320")
+        QTest.keyClick(win.sn_edit, Qt.Key_Return)
         app.processEvents()
-        assert win.sn_edit.text() == "SN20261014001", repr(win.sn_edit.text())
+        assert win.sn_edit.text() == "260917000320", repr(win.sn_edit.text())
         print("scan with focus on button -> SN box: OK")
         win.sn_edit.clear()
         # 扫码枪回车只落到 SN 框，不应触发上传
         before = len(RECEIVED)
-        win.sn_edit.setText("  SN20261014001 \r\n")
+        win.sn_edit.setText("  260917000320 \r\n")
         QTest.keyClick(win.sn_edit, Qt.Key_Return)
         app.processEvents()
         assert len(RECEIVED) == before, "扫码不应立即触发 MES 上传"
-        assert win.sn_edit.text() == "SN20261014001", repr(win.sn_edit.text())
+        assert win.sn_edit.text() == "260917000320", repr(win.sn_edit.text())
         print("scan -> SN box only, no immediate upload: OK")
+        # 非 12 位 / 日期非法：提示错误，不启动新周期
+        win.sn_edit.setText("26091700032\r\n")
+        QTest.keyClick(win.sn_edit, Qt.Key_Return)
+        app.processEvents()
+        assert "12 位数字" in win.mes_status.text(), win.mes_status.text()
+        win.sn_edit.setText("261317000320\r\n")
+        QTest.keyClick(win.sn_edit, Qt.Key_Return)
+        app.processEvents()
+        assert "有效日期" in win.mes_status.text(), win.mes_status.text()
+        # 还原有效 SN
+        win.sn_edit.setText("260917000320\r\n")
+        QTest.keyClick(win.sn_edit, Qt.Key_Return)
+        app.processEvents()
+        assert win.sn_edit.text() == "260917000320", win.sn_edit.text()
+        print("SN format checks: OK")
         win.on_start()
 
     def poll():
         if state["checked"]:
             return
-        if win._mes_uploaded_sn == "SN20261014001" and not win._mes_busy:
+        if win._mes_uploaded_sn == "260917000320" and not win._mes_busy:
             state["checked"] = True
             poll_timer.stop()
             try:
@@ -246,12 +262,12 @@ def _check(win, mw, app):
     RECEIVED.clear()
     from PyQt5.QtCore import Qt
     from PyQt5.QtTest import QTest
-    win.sn_edit.setText("SN20261014002\r\n")
+    win.sn_edit.setText("260917000321\r\n")
     QTest.keyClick(win.sn_edit, Qt.Key_Return)
-    _wait_until(app, lambda: win._mes_uploaded_sn == "SN20261014002"
+    _wait_until(app, lambda: win._mes_uploaded_sn == "260917000321"
                 and not win._mes_busy)
     assert RECEIVED, "new SN should trigger a new auto upload"
-    assert all(c.split(";")[2] == "SN20261014002" for c in RECEIVED), RECEIVED[:2]
+    assert all(c.split(";")[2] == "260917000321" for c in RECEIVED), RECEIVED[:2]
     print("new SN auto upload: OK")
 
     win.cfg["mes"]["channels"] = ["VBATT_P", "IGN", "DC17V"]
