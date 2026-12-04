@@ -7,7 +7,7 @@ from collections import deque
 from pathlib import Path
 from urllib.parse import urlparse
 
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal
+from PyQt5.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QGuiApplication
 from PyQt5.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox,
                              QFileDialog, QLabel, QLineEdit, QMainWindow, QMessageBox,
@@ -105,6 +105,9 @@ class MainWindow(QMainWindow):
         )
         self._build_ui()
         self._init_timers()
+        # USB 扫码枪=键盘输入：默认焦点放在 SN 框，任何非输入控件上的按键也转入 SN 框
+        self.sn_edit.setFocus()
+        QApplication.instance().installEventFilter(self)
 
     def _build_ui(self):
         tb = self.addToolBar("控制")
@@ -428,6 +431,32 @@ class MainWindow(QMainWindow):
                 "\n".join(commands) + "\n", encoding="utf-8")
         except OSError:
             pass
+
+    def eventFilter(self, obj, event) -> bool:
+        """USB 扫码枪=键盘输入：焦点不在 SN 框时，按键自动转入 SN 框。
+
+        扫码枪连续输入字符并以回车结束；现场可能刚点过「启动测试」或其他按钮，
+        焦点不在 SN 框。这里在应用级拦截可打印字符与回车，转交给 SN 框，
+        保证扫描后自动填入 SN 且回车触发扫码逻辑。弹窗/对话框打开时不拦截。
+        """
+        if (event.type() == QEvent.KeyPress
+                and self.isActiveWindow()
+                and QApplication.activeModalWidget() is None):
+            focus = QApplication.focusWidget()
+            if focus is not self.sn_edit and not isinstance(focus, QLineEdit):
+                key = event.key()
+                if key in (Qt.Key_Return, Qt.Key_Enter):
+                    self.sn_edit.setFocus()
+                    self._on_sn_scan()
+                    return True
+                text = event.text()
+                if (text and text.isprintable()
+                        and not event.modifiers()
+                        & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)):
+                    self.sn_edit.setFocus()
+                    self.sn_edit.insert(text)
+                    return True
+        return super().eventFilter(obj, event)
 
     def _on_sn_scan(self) -> None:
         """扫码枪回车：把 SN 落到输入框并开始新的判定周期。
