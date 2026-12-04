@@ -92,6 +92,8 @@ def main():
     win.MES_STABLE_SECONDS = 0.5
     win.MES_RETRY_COOLDOWN_S = 0.5
     win.show()
+    win.activateWindow()
+    win.raise_()
     assert not hasattr(win, "mes_btn"), "manual MES upload button should be removed"
     assert not hasattr(win, "mes_dip_btn"), "DIP MES upload button should be removed"
     assert "自动上传" in win.mes_mode_label.text(), win.mes_mode_label.text()
@@ -105,6 +107,15 @@ def main():
     def connect_scan_start():
         win.source_cb.setCurrentIndex(1)
         win.on_connect()
+        # 焦点在按钮上时扫描，按键也应自动转入 SN 框
+        win.start_btn.setFocus()
+        app.processEvents()
+        QTest.keyClicks(win.start_btn, "SN20261014001")
+        QTest.keyClick(win.start_btn, Qt.Key_Return)
+        app.processEvents()
+        assert win.sn_edit.text() == "SN20261014001", repr(win.sn_edit.text())
+        print("scan with focus on button -> SN box: OK")
+        win.sn_edit.clear()
         # 扫码枪回车只落到 SN 框，不应触发上传
         before = len(RECEIVED)
         win.sn_edit.setText("  SN20261014001 \r\n")
