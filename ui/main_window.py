@@ -460,37 +460,70 @@ class MainWindow(QMainWindow):
         return super().eventFilter(obj, event)
 
     def _on_sn_scan(self) -> None:
-        """扫码枪回车：只保留 12 位数字 SN，并开始新的判定周期。
+        """扫码枪回车：校验 12 位数字 SN 并开始新的判定周期。
 
-        SN 规则：12 位数字 = 6 位日期 YYMMDD + 6 位序列号，例如 260917000320。
-        扫码枪可能带空格/CR/LF 或其它字符，这里只提取数字；
-        超过 12 位截断，不足 12 位或日期非法时提示重扫，不启动新周期。
+        SN 规则：12 位纯数字 = 6 位日期 YYMMDD + 6 位序列号，例如 260917000320。
+        只去掉两侧空白/CR/LF；混入 #、$、字母等其它字符说明扫到了别的条码，
+        直接报错，不能静默截取前 12 位数字。
         判定结果稳定后由 `_on_mes_auto_tick` 自动上传，不需要按钮。
         """
-        digits = "".join(ch for ch in self.sn_edit.text() if ch.isdigit())[:12]
-        self.sn_edit.setText(digits)
+        raw = "".join(self.sn_edit.text().split())
+        self.sn_edit.setText(raw)
         self.sn_edit.setFocus()
         self.sn_edit.selectAll()
 
-        if not digits:
+        if not raw:
+            self._clear_sn_error()
             self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
             return
-        if len(digits) != 12:
-            self._show_mes_status(
-                f"SN 需为 12 位数字（当前 {len(digits)} 位），请重新扫码", RED)
+        if not raw.isdigit():
+            self._show_sn_error(
+                "扫描内容不是纯数字 SN，可能扫到了其它条码，请重新扫码")
             return
-        if not self._sn_date_valid(digits):
-            self._show_mes_status(
-                f"SN 前 6 位不是有效日期（YYMMDD）：{digits[:6]}", RED)
+        if len(raw) != 12:
+            self._show_sn_error(
+                f"SN 需为 12 位数字（当前 {len(raw)} 位），请重新扫码")
+            return
+        if not self._sn_date_valid(raw):
+            self._show_sn_error(
+                f"SN 前 6 位不是有效日期（YYMMDD）：{raw[:6]}")
             return
 
-        sn = digits
+        sn = raw
+        self._clear_sn_error()
         self.verdict.reset()
         self._reset_mes_cycle(scanned=True)
         if not self._mes_config().get("enabled"):
             self._show_mes_status("MES 未启用（config/mes.json enabled=false）", YELLOW)
         else:
             self._show_mes_status(f"已扫码 {sn}，等待判定稳定后自动上传", TEXT_DIM)
+
+    def _show_sn_error(self, message: str) -> None:
+        """SN 校验失败：状态栏红字 + 非阻塞提示框，不启动新判定周期。"""
+        self._show_mes_status(message, RED)
+        QApplication.beep()
+        old = getattr(self, "_sn_error_box", None)
+        if old is not None:
+            old.close()
+        box = QDialog(self)
+        box.setWindowTitle("SN 无效")
+        box.setModal(False)
+        box.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        layout = QVBoxLayout(box)
+        label = QLabel(message)
+        label.setWordWrap(True)
+        layout.addWidget(label)
+        ok = QPushButton("确定")
+        ok.clicked.connect(box.close)
+        layout.addWidget(ok, alignment=Qt.AlignRight)
+        box.show()
+        self._sn_error_box = box
+
+    def _clear_sn_error(self) -> None:
+        box = getattr(self, "_sn_error_box", None)
+        if box is not None:
+            box.close()
+            self._sn_error_box = None
 
     @staticmethod
     def _sn_date_valid(sn: str) -> bool:
