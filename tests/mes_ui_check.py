@@ -292,6 +292,22 @@ def _check(win, mw, app):
     assert all(i.value in (0.0, 1.0) and i.normal == (i.value == 1.0)
                for i in extra), extra
 
+    # SN 非法时不得上传：自动上传、停止补发、直接调用 upload 都必须先过 SN 校验
+    RECEIVED.clear()
+    win._mes_uploaded_sn = None
+    win.sn_edit.setText("10#1000180026￥11#AICM-NTKT$2#1000180026￥13#B1$"
+                        "14#V2.0.0$15#10101-01274$16#263250004$17#1421126051312$")
+    win._on_mes_auto_tick()
+    app.processEvents()
+    assert not RECEIVED, "invalid SN must not auto upload"
+    assert "SN 无效" in win.mes_status.text(), win.mes_status.text()
+    win._finalize_mes_on_stop()
+    assert not RECEIVED, "invalid SN must not upload on stop"
+    assert not win._start_mes_upload(win.sn_edit.text().strip(),
+                                     win._mes_process())
+    assert not RECEIVED, "invalid SN must not upload via _start_mes_upload"
+    print("invalid SN blocks upload: OK")
+
 
 if __name__ == "__main__":
     main()

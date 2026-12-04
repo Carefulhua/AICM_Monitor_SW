@@ -476,17 +476,9 @@ class MainWindow(QMainWindow):
             self._clear_sn_error()
             self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
             return
-        if not raw.isdigit():
-            self._show_sn_error(
-                "扫描内容不是纯数字 SN，可能扫到了其它条码，请重新扫码")
-            return
-        if len(raw) != 12:
-            self._show_sn_error(
-                f"SN 需为 12 位数字（当前 {len(raw)} 位），请重新扫码")
-            return
-        if not self._sn_date_valid(raw):
-            self._show_sn_error(
-                f"SN 前 6 位不是有效日期（YYMMDD）：{raw[:6]}")
+        error = self._sn_error(raw)
+        if error:
+            self._show_sn_error(error)
             return
 
         sn = raw
@@ -497,6 +489,24 @@ class MainWindow(QMainWindow):
             self._show_mes_status("MES 未启用（config/mes.json enabled=false）", YELLOW)
         else:
             self._show_mes_status(f"已扫码 {sn}，等待判定稳定后自动上传", TEXT_DIM)
+
+    @staticmethod
+    def _sn_error(sn: str) -> str | None:
+        """返回 SN 校验错误说明；合法返回 None。空字符串由调用方单独处理。"""
+        if not sn.isdigit():
+            return "扫描内容不是纯数字 SN，可能扫到了其它条码，请重新扫码"
+        if len(sn) != 12:
+            return f"SN 需为 12 位数字（当前 {len(sn)} 位），请重新扫码"
+        if not MainWindow._sn_date_valid(sn):
+            return f"SN 前 6 位不是有效日期（YYMMDD）：{sn[:6]}"
+        return None
+
+    def _valid_sn(self) -> str | None:
+        """读取 SN 框并校验；返回合法 SN，未扫码或非法返回 None。"""
+        sn = "".join(self.sn_edit.text().split())
+        if not sn or self._sn_error(sn):
+            return None
+        return sn
 
     def _show_sn_error(self, message: str) -> None:
         """SN 校验失败：状态栏红字 + 非阻塞提示框，不启动新判定周期。"""
@@ -560,8 +570,8 @@ class MainWindow(QMainWindow):
         if not mes_cfg.get("enabled"):
             self._show_mes_status("MES 未启用（config/mes.json enabled=false）", YELLOW)
             return False
-        if not sn:
-            self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
+        if not sn or self._sn_error(sn):
+            self._show_mes_status("SN 无效，未上传 MES", YELLOW)
             return False
         items = self._collect_mes_items()
         if not items:
@@ -597,11 +607,14 @@ class MainWindow(QMainWindow):
             return
         if not self._mes_config().get("enabled"):
             return
-        sn = self.sn_edit.text().strip()
-        if not sn:
+        sn = self._valid_sn()
+        if sn is None:
             self._mes_last_sig = None
             self._mes_stable_since = None
-            self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
+            if self.sn_edit.text().strip():
+                self._show_mes_status("SN 无效，请重新扫码后再上传", YELLOW)
+            else:
+                self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
             return
         if self._mes_uploaded_sn == sn:
             return
@@ -637,8 +650,12 @@ class MainWindow(QMainWindow):
         """停止测试时若还没上传，用最后一帧判定结果补发一次。"""
         if self._mes_busy or not self._mes_config().get("enabled"):
             return
-        sn = self.sn_edit.text().strip()
-        if not sn or self._mes_uploaded_sn == sn:
+        sn = self._valid_sn()
+        if sn is None:
+            if self.sn_edit.text().strip():
+                self._show_mes_status("SN 无效，未上传 MES", YELLOW)
+            return
+        if self._mes_uploaded_sn == sn:
             return
         report = self.verdict.report
         if report is None or report.timestamp <= self._mes_scan_ts:
