@@ -134,6 +134,15 @@ def main():
         QTest.keyClick(win.sn_edit, Qt.Key_Return)
         app.processEvents()
         assert "有效日期" in win.mes_status.text(), win.mes_status.text()
+        # 扫到其它条码（含 #/$/字母）：必须报错，不能截取数字后接受
+        other = ("10#1000180026￥11#AICM-NTKT$2#1000180026￥13#B1$14#V2.0.0$"
+                 "15#10101-01274$16#263250004$17#1421126051312$")
+        win.sn_edit.setText(other + "\r\n")
+        QTest.keyClick(win.sn_edit, Qt.Key_Return)
+        app.processEvents()
+        assert "纯数字" in win.mes_status.text(), win.mes_status.text()
+        assert win._sn_error_box is not None, "invalid scan should show error box"
+        print("non-SN barcode rejected: OK")
         # 还原有效 SN
         win.sn_edit.setText("260917000320\r\n")
         QTest.keyClick(win.sn_edit, Qt.Key_Return)

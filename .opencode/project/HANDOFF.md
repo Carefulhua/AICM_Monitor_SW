@@ -16,7 +16,7 @@
 - 两个分支均基于 `Factory`（6b0c483）：只保留判定/总览/相机/IO 四页，删除曲线/报文/发送面板。
 - 界面区分：窗口标题 `AICM-NT4K DV监控界面 - <variant>`；工具栏 `MES <variant> · <工序短名> · 自动上传`。`variant` 仅展示，不进入 MES 报文。
 - USB 扫码枪：主窗口启动即聚焦 SN 框；应用级事件过滤器把按钮/页签等非输入控件上的字符与回车自动转入 SN 框，扫完即填入 SN，不需要手动点击或填写。
-- SN 规则：只保留 12 位数字（6 位 `YYMMDD` + 6 位序列号，如 `260917000320`）；不足 12 位或日期非法时红色提示重扫，不启动新判定周期。
+- SN 规则：去空白后必须全部是数字且正好 12 位（6 位 `YYMMDD` + 6 位序列号，如 `260917000320`）；含 `#`/`$`/`￥`/字母等其它字符视为扫到别的条码，不截取数字，弹非阻塞「SN 无效」框 + 状态栏红字 + 蜂鸣；不足 12 位或日期非法同样报错，不启动新判定周期。
 - `docs/需求说明书.md`、`docs/decisions.md`、`SPEC.md`、`tools/mes_mock_server.py` 已同步自动上传与分支名口径。
 - 发布包：
   - `dist/AICM-NT4K DV监控界面` = DIP 版（可直接运行）
@@ -37,7 +37,7 @@
 ## Verification
 
 - `python3 tests/test_report.py` → TEST PASS（两个分支）。
-- `tests/mes_ui_check.py`（Windows，两个分支各跑一次）→ MES UI CHECK PASS，含自动上传、新 SN 二次上传、NG 分支、慢速非阻塞、variant 出现在窗口标题与工具栏、焦点在按钮上扫描仍自动填入 SN 框、SN 12 位与日期校验。
+- `tests/mes_ui_check.py`（Windows，两个分支各跑一次）→ MES UI CHECK PASS，含自动上传、新 SN 二次上传、NG 分支、慢速非阻塞、variant 出现在窗口标题与工具栏、焦点在按钮上扫描仍自动填入 SN 框、SN 12 位与日期校验、复合条码拒绝并弹错误框。
 - 包内检查：419 文件；config process/variant 分别为 DIP/手动；URL 均为工厂地址；仅 4 个页签，无上传按钮文案。
 
 ## Blockers and Risks
