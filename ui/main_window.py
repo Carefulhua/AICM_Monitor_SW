@@ -72,10 +72,14 @@ class MainWindow(QMainWindow):
         self._mes_last_sig: tuple | None = None
         self._mes_stable_since: float | None = None
         self._mes_uploaded_sn: str | None = None
-        self._mes_next_retry_at = 0.0
         self._mes_scan_ts = 0.0
+        self._mes_start_ts = 0.0
         self._mes_scan_frames = 0
         self._mes_pending_sn: str | None = None
+        self._mes_pending_http: HttpConfig | None = None
+        self._mes_pending_process: str | None = None
+        # 上传失败的结果不丢：换件后仍按冷却时间后台重传
+        self._mes_failed: list[tuple[TestResult, HttpConfig, str, float]] = []
         self.mes_upload_done.connect(self._on_mes_upload_done)
 
         self.setWindowTitle("AICM-NT4K DV监控界面"
@@ -556,8 +560,8 @@ class MainWindow(QMainWindow):
         """开始新测试或扫到新 SN：清空稳定性计时与已上传标记。"""
         self._mes_last_sig = None
         self._mes_stable_since = None
-        self._mes_next_retry_at = 0.0
         self._mes_scan_ts = time.time()
+        self._mes_start_ts = self._mes_scan_ts
         self._mes_scan_frames = self.model.frame_count
         if scanned:
             self._mes_uploaded_sn = None
@@ -584,8 +588,9 @@ class MainWindow(QMainWindow):
             resource=mes_cfg.get("resource", ""),
             machine=mes_cfg.get("machine", ""),
             fixture=mes_cfg.get("fixture", ""),
-            start_time=time.strftime("%Y%m%d%H%M%S",
-                                     time.localtime(self._t_start or time.time())),
+            start_time=time.strftime(
+                "%Y%m%d%H%M%S",
+                time.localtime(self._mes_start_ts or self._t_start or time.time())),
             items=items,
         )
         self._dump_mes_payload(result, process)
@@ -595,6 +600,8 @@ class MainWindow(QMainWindow):
                               verify_tls=bool(mes_cfg.get("verify_tls", False)))
         self._mes_busy = True
         self._mes_pending_sn = sn
+        self._mes_pending_http = http_cfg
+        self._mes_pending_process = process
         self._show_mes_status(f"MES 上传中（{process}）…"
                               "（超时/重试在后台进行，界面可继续操作）", TEXT_DIM)
         threading.Thread(target=self._run_mes_upload,
@@ -603,6 +610,8 @@ class MainWindow(QMainWindow):
 
     def _on_mes_auto_tick(self) -> None:
         """判定结果连续稳定 N 秒后自动上传；每个 SN 只自动上传一次。"""
+        # 先处理上一件失败的重传，即使已换件或已停止测试也不丢
+        self._retry_failed_mes()
         if not self._testing or self._mes_busy:
             return
         if not self._mes_config().get("enabled"):
@@ -617,6 +626,9 @@ class MainWindow(QMainWindow):
                 self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
             return
         if self._mes_uploaded_sn == sn:
+            return
+        # 当前 SN 的上一轮结果还在失败队列里：等后台重传，避免重复上传
+        if any(item[0].sn == sn for item in self._mes_failed):
             return
         report = self.verdict.report
         if report is None or report.timestamp <= self._mes_scan_ts:
@@ -640,11 +652,29 @@ class MainWindow(QMainWindow):
                 f"判定稳定中 {stable_s:.1f}/{self.MES_STABLE_SECONDS:g} 秒…",
                 TEXT_DIM)
             return
-        if now < self._mes_next_retry_at:
-            wait_s = int(self._mes_next_retry_at - now + 0.999)
-            self._show_mes_status(f"MES 上传失败，{wait_s}s 后自动重试…", YELLOW)
-            return
         self._start_mes_upload(sn, self._mes_process())
+
+    def _retry_failed_mes(self) -> None:
+        """上一件上传失败后按冷却时间后台重传；换件不丢旧结果。"""
+        if not self._mes_failed or self._mes_busy:
+            return
+        if not self._mes_config().get("enabled"):
+            return
+        now = time.time()
+        for idx, (result, http_cfg, process, retry_at) in enumerate(self._mes_failed):
+            if now < retry_at:
+                continue
+            self._mes_failed.pop(idx)
+            self._mes_busy = True
+            self._mes_pending_sn = result.sn
+            self._mes_pending_http = http_cfg
+            self._mes_pending_process = process
+            self._show_mes_status(
+                f"MES 重传 {result.sn} 中（{process}）…", TEXT_DIM)
+            threading.Thread(target=self._run_mes_upload,
+                             args=(result, http_cfg, process),
+                             daemon=True).start()
+            return
 
     def _finalize_mes_on_stop(self) -> None:
         """停止测试时若还没上传，用最后一帧判定结果补发一次。"""
@@ -723,14 +753,24 @@ class MainWindow(QMainWindow):
     def _on_mes_upload_done(self, outcome, result: TestResult) -> None:
         self._mes_busy = False
         pending_sn = self._mes_pending_sn or result.sn
+        pending_http = self._mes_pending_http
+        pending_process = self._mes_pending_process
         self._mes_pending_sn = None
+        self._mes_pending_http = None
+        self._mes_pending_process = None
         if outcome.kind in ("ok", "ng", "empty"):
-            # 同一 SN 不再重复自动上传；重新扫码或重新启动测试才会解除
-            self._mes_uploaded_sn = pending_sn
-            self._mes_next_retry_at = 0.0
-        else:
-            # 网络失败：保持未上传状态，冷却后自动重试
-            self._mes_next_retry_at = time.time() + self.MES_RETRY_COOLDOWN_S
+            # 只锁定当前 SN；旧件重传成功时不能覆盖新件的已上传标记
+            if self._valid_sn() == pending_sn:
+                self._mes_uploaded_sn = pending_sn
+            self._mes_failed = [item for item in self._mes_failed
+                                if item[0].sn != pending_sn]
+        elif pending_http is not None and pending_process is not None:
+            # 网络失败：保留完整结果，冷却后后台重传；换件后也不丢
+            self._mes_failed.append(
+                (result, pending_http, pending_process,
+                 time.time() + self.MES_RETRY_COOLDOWN_S))
+            if len(self._mes_failed) > 50:
+                self._mes_failed.pop(0)
             self._mes_stable_since = time.time()
         self._show_mes_outcome(outcome, result)
         # 当前 SN 仍是本次上传的 SN 时，回到 SN 框并全选，下一次扫码直接覆盖上一件

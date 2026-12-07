@@ -8,7 +8,7 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 - 数据流：`can_driver/`（3 套适配器）→ `data/model.py:record()` 收帧 + `refresh()` 定时快照 → `data/decoder.py` 解码 → `ui/` 面板。
 - CAN 适配器：ZLG 官方 WinUSB 库 / ZQWL CDC 库（`zlg_can.py`，`PCAN:` 前缀路由 → [pcan_adapter.py](can_driver/pcan_adapter.py)）。
 - MES 链路：`mes/report.py`（数据模型）→ `mes/protocol.py`（commandString 组包/解析）→ `mes/client.py`（编排/重试）→ `mes/transport.py`（urllib HTTP）。04 命令格式见 docs/decisions.md。
-- MES 自动上传（2026-12-03，仅 `Factory-DIP`/`Factory-Manual`）：扫码并启动测试后，判定结果（PASS/FAIL + NG 项集合）连续稳定 3 秒自动上传；同一 SN 只传一次，网络失败 30 秒后重试，重新扫码/重启测试解除；停止测试时数据充足则补发一次。工厂版界面不再有上传按钮；`dev` 完整版仍保留两个按钮，尚未同步自动上传。
+- MES 自动上传（2026-12-03，仅 `Factory-DIP`/`Factory-Manual`）：扫码并启动测试后，判定结果（PASS/FAIL + NG 项集合）连续稳定 3 秒自动上传；同一 SN 只传一次，网络失败 30 秒后重试，重新扫码/重启测试解除；停止测试时数据充足则补发一次。工厂版界面不再有上传按钮；`dev` 完整版仍保留两个按钮，尚未同步自动上传。连续换件时每件段 8 取该件扫码时间；失败结果进入队列，换件后仍后台重传（2026-12-07）。
 - MES 工序由 `config/mes.json.process` 固定，不再由按钮选择：`Factory-DIP` = `TEST-海思拓DIP功能测试`，`Factory-Manual` = `TEST-海思拓手动测试工序`；两分支仅此配置不同，均基于精简后的 `Factory`（判定/总览/相机/IO 四页）。
 - 界面区分版本（2026-12-03）：`config/app.json.variant` 固定为 `Factory-DIP` / `Factory-Manual`；窗口标题 `AICM-NT4K DV监控界面 - <variant>`，工具栏 `MES <variant> · <工序短名> · 自动上传`。variant 仅展示，不进入 MES 报文。
 - USB 扫码枪（2026-12-04）：扫码枪=键盘输入；主窗口启动即聚焦 SN 框，并用应用级事件过滤器把非输入控件上的可打印字符与回车转入 SN 框，扫完自动填入 SN。弹窗打开时不拦截。扫码回车不立即上传，仅重置判定周期。

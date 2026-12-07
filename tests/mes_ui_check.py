@@ -203,6 +203,8 @@ def _check(win, mw, app):
         assert len(c.split(";")[8].split(",")) <= 7, c
     assert all(c.split(";")[3] == process for c in RECEIVED), RECEIVED[:2]
     assert RECEIVED[n04].split(";")[8] == ("OK" if verdict_ok else "NG"), RECEIVED[n04]
+    first_time = RECEIVED[0].split(";")[7]
+    assert len(first_time) == 14, first_time
 
     # 同一 SN 只自动上传一次
     n_before = len(RECEIVED)
@@ -234,7 +236,6 @@ def _check(win, mw, app):
     win._mes_uploaded_sn = None
     win._mes_last_sig = None
     win._mes_stable_since = None
-    win._mes_next_retry_at = 0.0
     try:
         _wait_until(app, lambda: not win._mes_busy
                     and "工单不存在" in win.mes_status.text())
@@ -252,7 +253,6 @@ def _check(win, mw, app):
     win._mes_uploaded_sn = None
     win._mes_last_sig = None
     win._mes_stable_since = None
-    win._mes_next_retry_at = 0.0
     try:
         t0 = time.time()
         started = win._start_mes_upload(win.sn_edit.text().strip(),
@@ -268,6 +268,8 @@ def _check(win, mw, app):
     assert win.mes_status.text().startswith("MES 接收"), win.mes_status.text()
 
     # 新 SN：重新扫码后允许再次自动上传，且命令中的 SN 必须切换
+    # 每件的段 8 测试开始时间取该件扫码时间：等 1 秒再扫下一件，时间必须前进
+    _pump(app, 1.1)
     RECEIVED.clear()
     from PyQt5.QtCore import Qt
     from PyQt5.QtTest import QTest
@@ -277,7 +279,11 @@ def _check(win, mw, app):
                 and not win._mes_busy)
     assert RECEIVED, "new SN should trigger a new auto upload"
     assert all(c.split(";")[2] == "260917000321" for c in RECEIVED), RECEIVED[:2]
+    new_times = {c.split(";")[7] for c in RECEIVED}
+    assert len(new_times) == 1, new_times
+    assert new_times.pop() > first_time, (first_time, new_times)
     print("new SN auto upload: OK")
+    print("per-unit start time: OK")
 
     win.cfg["mes"]["channels"] = ["VBATT_P", "IGN", "DC17V"]
     only = win._collect_mes_items()
@@ -291,6 +297,46 @@ def _check(win, mw, app):
     assert all(i.lower is None and i.upper is None for i in extra), extra
     assert all(i.value in (0.0, 1.0) and i.normal == (i.value == 1.0)
                for i in extra), extra
+
+    # 上传失败后直接换件：旧件结果保留，冷却后在后台重传
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtTest import QTest
+    RECEIVED.clear()
+    win.mes_auto_timer.stop()
+    win.sn_edit.setText("260917000322\r\n")
+    QTest.keyClick(win.sn_edit, Qt.Key_Return)
+    app.processEvents()
+    win._mes_uploaded_sn = None
+
+    def _fail_send(cmd, cfg):
+        raise OSError("simulated network down")
+
+    real_send = mw.mes_send
+    mw.mes_send = _fail_send
+    try:
+        assert win._start_mes_upload("260917000322", process)
+        _wait_until(app, lambda: bool(win._mes_failed) and not win._mes_busy)
+        assert win._mes_failed[0][0].sn == "260917000322"
+    finally:
+        mw.mes_send = real_send
+
+    # 直接换件扫新 SN：失败队列不能被新扫码清掉
+    win.sn_edit.setText("260917000323\r\n")
+    QTest.keyClick(win.sn_edit, Qt.Key_Return)
+    app.processEvents()
+    assert any(item[0].sn == "260917000322" for item in win._mes_failed)
+    print("failed upload kept after rescan: OK")
+
+    # 冷却到期后自动重传旧件；不得把旧件标成当前新件的已上传
+    old = win._mes_failed[0]
+    win._mes_failed[0] = (old[0], old[1], old[2], time.time())
+    win._retry_failed_mes()
+    _wait_until(app, lambda: not win._mes_busy and any(
+        c.split(";")[2] == "260917000322" for c in RECEIVED))
+    assert not win._mes_failed
+    assert win._mes_uploaded_sn != "260917000322"
+    print("failed upload retried after rescan: OK")
+    win.mes_auto_timer.start(500)
 
     # SN 非法时不得上传：自动上传、停止补发、直接调用 upload 都必须先过 SN 校验
     RECEIVED.clear()
