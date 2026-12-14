@@ -1,50 +1,50 @@
 # Project Handoff
 
-- Updated: 2026-12-03
-- Branch: Factory-Manual
-- Commit: f4ae438（已推送 origin/Factory-Manual）
-- Session focus: 工厂版拆成 DIP 功能测 / 手动测试两个版本，判定后自动上传 MES
+- Updated: 2026-12-14
+- Branch: dev
+- Commit: 待提交（完整版同步自动上传/SN 校验/失败重传）
+- Session focus: 完整版（7 页）与工厂版公共逻辑对齐
 
 ## Current Objective
 
-双版本工厂包已生成并验证；等待现场用真实 MES（192.168.20.100:8090）分别验证 DIP 与手动测试工序的 04/05 报文。
+`dev` 完整版已同步工厂版公共逻辑，等待提交/推送；工厂版发布包保持 2026-12-07 状态。
 
 ## Completed
 
-- `Factory-DIP`（f18193d）：判定连续稳定 3 秒自动上传，取消「手动测试MES上传」「DIP功能测上传」两个按钮；工序 `TEST-海思拓DIP功能测试`。
-- `Factory-Manual`（f4ae438）：同一套自动上传代码，仅 `config/mes.json.process` 改为 `TEST-海思拓手动测试工序`。
-- 两个分支均基于 `Factory`（6b0c483）：只保留判定/总览/相机/IO 四页，删除曲线/报文/发送面板。
-- `docs/需求说明书.md`、`docs/decisions.md`、`SPEC.md`、`tools/mes_mock_server.py` 已同步自动上传口径。
-- 发布包：
-  - `dist/AICM-NT4K DV监控界面` = DIP 版（可直接运行）
-  - `dist/AICM-NT4K DV监控界面_DIP功能测.zip`
-  - `dist/AICM-NT4K DV监控界面_手动测试.zip`
+- `dev` 完整版保留「曲线」「报文」「发送」三页与对应面板、`tests/test_logpanel.py`。
+- 完整版取消两个上传按钮，改为判定连续稳定 3 秒自动上传 04+05。
+- 同步 SN 严格校验（12 位纯数字 + `YYMMDD`）、USB 扫码枪任意焦点自动填入、variant=`dev`。
+- 同步每件扫码独立开始时间、网络失败重传队列（换件不丢）。
+- `config/mes.json` 固定 `process=TEST-海思拓手动测试工序`，保留本机 MES URL；`config/app.json` 增加 `variant=dev`。
+- 工厂版 `Factory-DIP`（`57249d0` + 记忆 `544f3d2`）、`Factory-Manual`（`7735db0` + 记忆 `94e7c47`）均为自动上传、4 页。
+- 发布包：`dist/AICM-NT4K DV监控界面`（DIP 版）、`..._DIP功能测.zip`、`..._手动测试.zip`。
 
 ## Current Changes
 
-- 工作区干净；仅约定排除项未跟踪：`data/mes_upload_sample.json`、`dbc/DVtest-0911.dbc`。
+- `dev` 工作区待提交：`ui/main_window.py`、`config/mes.json`、`config/app.json`、`tests/mes_ui_check.py`、`docs/需求说明书.md`、`docs/decisions.md`、`SPEC.md`、`.opencode/project/MEMORY.md`、`.opencode/project/HANDOFF.md`。
+- 仅约定排除项未跟踪：`data/mes_upload_sample.json`、`dbc/DVtest-0911.dbc`；另有专利交底书文档未跟踪。
 
 ## Decisions and Findings
 
-- 自动上传触发：判定结果（PASS/FAIL + NG 项集合）连续稳定 3 秒；同一 SN 只传一次。
-- 网络失败冷却 30 秒后自动重试；重新扫码或重新启动测试解除锁定；停止测试时数据充足则补发一次。
-- 工序名称由发布版本固定，不再由按钮选择；两分支仅 `config/mes.json.process` 不同。
-- 上传前仍落盘 `data/mes_last_upload.{json,txt}`，发送审计仍写 `data/mes_send.log`。
+- 三版公共逻辑一致；差异只在页面数量、`config/mes.json.process`、`config/app.json.variant`。
+- 完整版 `variant=dev`、工序手动测试；工厂 DIP/手动分别固定各自工序。
+- 网络失败结果保留 `_mes_failed` 队列，30 秒冷却重传；每件扫码独立 `_mes_start_ts`。
 
 ## Verification
 
 - `python3 tests/test_report.py` → TEST PASS。
-- `tests/mes_ui_check.py`（Windows，两个分支各跑一次）→ MES UI CHECK PASS，含自动上传、新 SN 二次上传、NG 分支、慢速非阻塞。
-- 包内检查：四页签存在，曲线/报文/发送页签及模块不存在，无两个上传按钮文案，`process` 分别为 DIP/手动，URL 均为工厂地址。
+- Windows `tests/test_logpanel.py` → LOG PANEL RENDER PASS。
+- Windows `tests/mes_ui_check.py` → MES UI CHECK PASS；含 `non-SN barcode rejected`、`per-unit start time`、`failed upload kept/retried after rescan`。
+- 离屏检查：7 页签为 判定/总览/相机/IO 状态/曲线/报文/发送；`variant=dev`、`process=TEST-海思拓手动测试工序`；无 `mes_btn`/`mes_dip_btn`。
 
 ## Blockers and Risks
 
-- 现场 MES 未实测：工单 `DQ2206ZSC0160` 是否接受两个工序名、05 过站段位是否与现场一致，仍需联调确认。
-- `tests/smoke_ui.py` 仍有既有 `verdict not PASS` 仿真波动（dev/Factory 均复现），与本次改动无关。
-- Jetson Thor HDMI 接触摸屏无信号事项未完结；需用户提供 `card3-HDMI-A-1` 的 `enabled/dpms/modes`、`dmesg`、`edid-decode`。
+- 真实 MES 未联调：需现场确认 `DQ2206ZSC0160` 接受两个工厂工序名、05 过站段位一致。
+- `tests/smoke_ui.py` 仍有既有 `verdict not PASS` 仿真波动。
+- Jetson Thor HDMI 接触摸屏无信号事项未完结。
 
 ## Exact Next Actions
 
-1. 现场分别运行 DIP 包与手动包，扫码后等判定稳定，核对 `data/mes_last_upload.txt` 与 MES 返回。
-2. 若 MES 拒绝，查 `data/mes_send.log` 的 `SEND`/`RESP`，确认工序名与 05 段位。
-3. 视需要把 `dev` 也升级为自动上传（当前 dev 仍保留两个按钮，完整 7 页）。
+1. 提交并推送 `dev`（代码 + 文档/记忆）。
+2. 现场用真实 MES 验证三个版本的 04/05 报文与工序名。
+3. 如完整版需要发布包，再单独打包。

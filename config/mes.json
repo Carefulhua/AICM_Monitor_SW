@@ -1,6 +1,7 @@
 {
   "enabled": true,
   "url": "http://127.0.0.1:8090/WebService/MesATEApi.asmx/ATECommandCode",
+  "process": "TEST-海思拓手动测试工序",
   "mode": "form",
   "timeout_s": 15,
   "verify_tls": false,

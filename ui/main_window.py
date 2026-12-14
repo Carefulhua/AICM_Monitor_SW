@@ -4,10 +4,11 @@ from __future__ import annotations
 import threading
 import time
 from collections import deque
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal
+from PyQt5.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QGuiApplication
 from PyQt5.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox,
                              QFileDialog, QLabel, QLineEdit, QMainWindow, QMessageBox,
@@ -53,11 +54,19 @@ class MainWindow(QMainWindow):
     # 后台上传线程 -> GUI 线程回传结果；网络超时/重试不在 GUI 线程里跑
     mes_upload_done = pyqtSignal(object, object)
 
+    # 判定结果连续稳定 N 秒后自动上传；测试可覆盖为更短时间
+    MES_STABLE_SECONDS = 3.0
+    # 网络失败后的自动重试间隔
+    MES_RETRY_COOLDOWN_S = 30.0
+    # 扫到新 SN 后至少再收到多少帧才允许上传，避免把上一件的数据传到新 SN
+    MES_MIN_FRAMES_AFTER_SCAN = 20
+
     def __init__(self, decoder: Decoder, model: BusModel, cfg: dict):
         super().__init__()
         self.decoder = decoder
         self.model = model
         self.cfg = cfg
+        self.variant = str(cfg.get("variant") or "").strip()
         self.source = None
         self.limits = Limits.load(cfg["limits"]) if cfg.get("limits") else Limits()
         self.storage = DataStorage(cfg.get("database", "data/dvtest.db"))
@@ -68,9 +77,21 @@ class MainWindow(QMainWindow):
         self._log_visible = False
         self._testing = False
         self._mes_busy = False
+        self._mes_last_sig: tuple | None = None
+        self._mes_stable_since: float | None = None
+        self._mes_uploaded_sn: str | None = None
+        self._mes_scan_ts = 0.0
+        self._mes_start_ts = 0.0
+        self._mes_scan_frames = 0
+        self._mes_pending_sn: str | None = None
+        self._mes_pending_http: HttpConfig | None = None
+        self._mes_pending_process: str | None = None
+        # 上传失败的结果不丢：换件后仍按冷却时间后台重传
+        self._mes_failed: list[tuple[TestResult, HttpConfig, str, float]] = []
         self.mes_upload_done.connect(self._on_mes_upload_done)
 
-        self.setWindowTitle("AICM-NT4K DV监控界面")
+        self.setWindowTitle("AICM-NT4K DV监控界面"
+                            + (f" - {self.variant}" if self.variant else ""))
         avail = QGuiApplication.primaryScreen().availableGeometry()
         w = min(cfg.get("window", {}).get("width", 1500), avail.width() - 80)
         h = min(cfg.get("window", {}).get("height", 900), avail.height() - 80)
@@ -97,6 +118,9 @@ class MainWindow(QMainWindow):
         )
         self._build_ui()
         self._init_timers()
+        # USB 扫码枪=键盘输入：默认焦点放在 SN 框，任何非输入控件上的按键也转入 SN 框
+        self.sn_edit.setFocus()
+        QApplication.instance().installEventFilter(self)
 
     def _build_ui(self):
         tb = self.addToolBar("控制")
@@ -143,28 +167,18 @@ class MainWindow(QMainWindow):
 
         tb.addWidget(QLabel("  SN"))
         self.sn_edit = QLineEdit()
-        self.sn_edit.setPlaceholderText("扫码或输入序号")
+        self.sn_edit.setPlaceholderText("扫描12位SN（YYMMDD+6位序号）")
         self.sn_edit.setFixedWidth(180)
         self.sn_edit.returnPressed.connect(self._on_sn_scan)
         tb.addWidget(self.sn_edit)
 
-        self.mes_btn = QPushButton("手动测试MES上传")
-        _style_btn(self.mes_btn, "#9c27b0")
-        self.mes_btn.setEnabled(bool(self.cfg.get("mes", {}).get("enabled")))
-        self.mes_btn.setToolTip("手动测试工序上传 MES 测试结果与过站"
-                                "（工序 TEST-海思拓手动测试工序）")
-        self.mes_btn.clicked.connect(lambda: self.on_upload_mes(PROCESS_MANUAL))
-        tb.addWidget(self.mes_btn)
-
-        self.mes_dip_btn = QPushButton("DIP功能测上传")
-        _style_btn(self.mes_dip_btn, "#7b1fa2")
-        self.mes_dip_btn.setEnabled(bool(self.cfg.get("mes", {}).get("enabled")))
-        self.mes_dip_btn.setToolTip("DIP 功能测工序上传 MES 测试结果与过站"
-                                    "（工序 TEST-海思拓DIP功能测试）")
-        self.mes_dip_btn.clicked.connect(lambda: self.on_upload_mes(PROCESS_DIP))
-        tb.addWidget(self.mes_dip_btn)
-
-        self.mes_btns = (self.mes_btn, self.mes_dip_btn)
+        tb.addWidget(QLabel("  MES"))
+        self.mes_mode_label = QLabel(
+            (f"{self.variant} · " if self.variant else "")
+            + f"{self._mes_process_short()} · 自动上传")
+        self.mes_mode_label.setStyleSheet(
+            f"color: {TEXT_DIM}; padding: 0 8px; font-weight: bold;")
+        tb.addWidget(self.mes_mode_label)
 
         self.tabs = QTabWidget()
         self.overview = OverviewPanel(self.model, self.limits)
@@ -195,6 +209,10 @@ class MainWindow(QMainWindow):
         self.refresh_timer = QTimer(self)
         self.refresh_timer.timeout.connect(self.on_refresh)
         self.refresh_timer.start(100)
+
+        self.mes_auto_timer = QTimer(self)
+        self.mes_auto_timer.timeout.connect(self._on_mes_auto_tick)
+        self.mes_auto_timer.start(500)
 
         self.test_mode_timer = QTimer(self)
         self.test_mode_timer.timeout.connect(self._on_test_mode_tick)
@@ -267,6 +285,8 @@ class MainWindow(QMainWindow):
             self.model.frame_count = 0
             self.model.recorded = 0
             self._t_start = time.time()
+            self.verdict.reset()
+            self._reset_mes_cycle(scanned=True)
             self.curves.clear_all()
             self.log.clear_rows()
             self._log_visible = True
@@ -282,6 +302,7 @@ class MainWindow(QMainWindow):
             self._testing = False
             self.start_btn.setText("启动测试")
             _style_btn(self.start_btn, GREEN)
+            self._finalize_mes_on_stop()
 
     def on_frame(self, frame):
         # 回调运行在仿真/采集线程：只做纯数据层操作，Qt 与 SQLite 留到主线程 on_refresh 处理
@@ -400,6 +421,7 @@ class MainWindow(QMainWindow):
         self._t_start = time.time()
         self.storage.clear_all()
         self.verdict.reset()
+        self._reset_mes_cycle(scanned=True)
 
     def _mes_config(self) -> dict:
         return self.cfg.get("mes") or {}
@@ -455,33 +477,150 @@ class MainWindow(QMainWindow):
         except OSError:
             pass
 
-    def _on_sn_scan(self) -> None:
-        """扫码枪回车：只把 SN 落到输入框，不触发上传。
+    def eventFilter(self, obj, event) -> bool:
+        """USB 扫码枪=键盘输入：焦点不在 SN 框时，按键自动转入 SN 框。
 
-        扫码枪以键盘方式输入，末尾通常带 CR/LF 或空格；这里统一去掉空白。
-        保留原大小写，不做业务格式校验（SN 规则由 MES 定义）。
+        扫码枪连续输入字符并以回车结束；现场可能刚点过「启动测试」或其他按钮，
+        焦点不在 SN 框。这里在应用级拦截可打印字符与回车，转交给 SN 框，
+        保证扫描后自动填入 SN 且回车触发扫码逻辑。弹窗/对话框打开时不拦截。
         """
-        sn = self.sn_edit.text().strip()
-        self.sn_edit.setText(sn)
+        if (event.type() == QEvent.KeyPress
+                and self.isActiveWindow()
+                and QApplication.activeModalWidget() is None):
+            focus = QApplication.focusWidget()
+            if focus is not self.sn_edit and not isinstance(focus, QLineEdit):
+                key = event.key()
+                if key in (Qt.Key_Return, Qt.Key_Enter):
+                    self.sn_edit.setFocus()
+                    self._on_sn_scan()
+                    return True
+                text = event.text()
+                if (text and text.isprintable()
+                        and not event.modifiers()
+                        & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)):
+                    self.sn_edit.setFocus()
+                    self.sn_edit.insert(text)
+                    return True
+        return super().eventFilter(obj, event)
+
+    def _on_sn_scan(self) -> None:
+        """扫码枪回车：校验 12 位数字 SN 并开始新的判定周期。
+
+        SN 规则：12 位纯数字 = 6 位日期 YYMMDD + 6 位序列号，例如 260917000320。
+        只去掉两侧空白/CR/LF；混入 #、$、字母等其它字符说明扫到了别的条码，
+        直接报错，不能静默截取前 12 位数字。
+        判定结果稳定后由 `_on_mes_auto_tick` 自动上传，不需要按钮。
+        """
+        raw = "".join(self.sn_edit.text().split())
+        self.sn_edit.setText(raw)
         self.sn_edit.setFocus()
         self.sn_edit.selectAll()
 
-    def on_upload_mes(self, process: str = PROCESS_MANUAL):
-        if self._mes_busy:
+        if not raw:
+            self._clear_sn_error()
+            self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
             return
+        error = self._sn_error(raw)
+        if error:
+            self._show_sn_error(error)
+            return
+
+        sn = raw
+        self._clear_sn_error()
+        self.verdict.reset()
+        self._reset_mes_cycle(scanned=True)
+        if not self._mes_config().get("enabled"):
+            self._show_mes_status("MES 未启用（config/mes.json enabled=false）", YELLOW)
+        else:
+            self._show_mes_status(f"已扫码 {sn}，等待判定稳定后自动上传", TEXT_DIM)
+
+    @staticmethod
+    def _sn_error(sn: str) -> str | None:
+        """返回 SN 校验错误说明；合法返回 None。空字符串由调用方单独处理。"""
+        if not sn.isdigit():
+            return "扫描内容不是纯数字 SN，可能扫到了其它条码，请重新扫码"
+        if len(sn) != 12:
+            return f"SN 需为 12 位数字（当前 {len(sn)} 位），请重新扫码"
+        if not MainWindow._sn_date_valid(sn):
+            return f"SN 前 6 位不是有效日期（YYMMDD）：{sn[:6]}"
+        return None
+
+    def _valid_sn(self) -> str | None:
+        """读取 SN 框并校验；返回合法 SN，未扫码或非法返回 None。"""
+        sn = "".join(self.sn_edit.text().split())
+        if not sn or self._sn_error(sn):
+            return None
+        return sn
+
+    def _show_sn_error(self, message: str) -> None:
+        """SN 校验失败：状态栏红字 + 非阻塞提示框，不启动新判定周期。"""
+        self._show_mes_status(message, RED)
+        QApplication.beep()
+        old = getattr(self, "_sn_error_box", None)
+        if old is not None:
+            old.close()
+        box = QDialog(self)
+        box.setWindowTitle("SN 无效")
+        box.setModal(False)
+        box.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        layout = QVBoxLayout(box)
+        label = QLabel(message)
+        label.setWordWrap(True)
+        layout.addWidget(label)
+        ok = QPushButton("确定")
+        ok.clicked.connect(box.close)
+        layout.addWidget(ok, alignment=Qt.AlignRight)
+        box.show()
+        self._sn_error_box = box
+
+    def _clear_sn_error(self) -> None:
+        box = getattr(self, "_sn_error_box", None)
+        if box is not None:
+            box.close()
+            self._sn_error_box = None
+
+    @staticmethod
+    def _sn_date_valid(sn: str) -> bool:
+        """前 6 位是否为有效 YYMMDD 日期。"""
+        try:
+            datetime.strptime(sn[:6], "%y%m%d")
+        except ValueError:
+            return False
+        return True
+
+    def _mes_process(self) -> str:
+        """当前版本固定的 MES 工序名称（由 config/mes.json 的 process 指定）。"""
+        process = str(self._mes_config().get("process") or "").strip()
+        return process or PROCESS_MANUAL
+
+    def _mes_process_short(self) -> str:
+        return "DIP功能测" if self._mes_process() == PROCESS_DIP else "手动测试"
+
+    def _reset_mes_cycle(self, *, scanned: bool) -> None:
+        """开始新测试或扫到新 SN：清空稳定性计时与已上传标记。"""
+        self._mes_last_sig = None
+        self._mes_stable_since = None
+        self._mes_scan_ts = time.time()
+        self._mes_start_ts = self._mes_scan_ts
+        self._mes_scan_frames = self.model.frame_count
+        if scanned:
+            self._mes_uploaded_sn = None
+
+    def _start_mes_upload(self, sn: str, process: str) -> bool:
+        """启动一次后台上传；成功启动返回 True。"""
+        if self._mes_busy:
+            return False
         mes_cfg = self._mes_config()
         if not mes_cfg.get("enabled"):
-            QMessageBox.warning(self, "MES", "未启用 MES 上传\n"
-                                            "（config/mes.json 的 enabled 为 false）")
-            return
-        sn = self.sn_edit.text().strip()
-        if not sn:
-            QMessageBox.warning(self, "MES", "请先扫码或输入序号（SN）")
-            return
+            self._show_mes_status("MES 未启用（config/mes.json enabled=false）", YELLOW)
+            return False
+        if not sn or self._sn_error(sn):
+            self._show_mes_status("SN 无效，未上传 MES", YELLOW)
+            return False
         items = self._collect_mes_items()
         if not items:
-            QMessageBox.warning(self, "MES", "当前没有有效检测项数据，请先连接并采集")
-            return
+            self._show_mes_status("无有效检测项，等待数据…", YELLOW)
+            return False
         result = TestResult(
             operator=mes_cfg.get("operator", ""),
             sn=sn,
@@ -489,8 +628,9 @@ class MainWindow(QMainWindow):
             resource=mes_cfg.get("resource", ""),
             machine=mes_cfg.get("machine", ""),
             fixture=mes_cfg.get("fixture", ""),
-            start_time=time.strftime("%Y%m%d%H%M%S",
-                                     time.localtime(self._t_start or time.time())),
+            start_time=time.strftime(
+                "%Y%m%d%H%M%S",
+                time.localtime(self._mes_start_ts or self._t_start or time.time())),
             items=items,
         )
         self._dump_mes_payload(result, process)
@@ -499,12 +639,101 @@ class MainWindow(QMainWindow):
                               timeout_s=float(mes_cfg.get("timeout_s", 15)),
                               verify_tls=bool(mes_cfg.get("verify_tls", False)))
         self._mes_busy = True
-        for btn in self.mes_btns:
-            btn.setEnabled(False)
+        self._mes_pending_sn = sn
+        self._mes_pending_http = http_cfg
+        self._mes_pending_process = process
         self._show_mes_status(f"MES 上传中（{process}）…"
                               "（超时/重试在后台进行，界面可继续操作）", TEXT_DIM)
         threading.Thread(target=self._run_mes_upload,
                          args=(result, http_cfg, process), daemon=True).start()
+        return True
+
+    def _on_mes_auto_tick(self) -> None:
+        """判定结果连续稳定 N 秒后自动上传；每个 SN 只自动上传一次。"""
+        # 先处理上一件失败的重传，即使已换件或已停止测试也不丢
+        self._retry_failed_mes()
+        if not self._testing or self._mes_busy:
+            return
+        if not self._mes_config().get("enabled"):
+            return
+        sn = self._valid_sn()
+        if sn is None:
+            self._mes_last_sig = None
+            self._mes_stable_since = None
+            if self.sn_edit.text().strip():
+                self._show_mes_status("SN 无效，请重新扫码后再上传", YELLOW)
+            else:
+                self._show_mes_status("等待扫码后自动上传", TEXT_DIM)
+            return
+        if self._mes_uploaded_sn == sn:
+            return
+        # 当前 SN 的上一轮结果还在失败队列里：等后台重传，避免重复上传
+        if any(item[0].sn == sn for item in self._mes_failed):
+            return
+        report = self.verdict.report
+        if report is None or report.timestamp <= self._mes_scan_ts:
+            return
+        if self.model.frame_count < self._mes_scan_frames + self.MES_MIN_FRAMES_AFTER_SCAN:
+            return
+
+        failed = tuple(sorted(f"{it.category}/{it.name}"
+                              for it in report.items if not it.ok))
+        sig = (sn, report.ok, failed)
+        now = time.time()
+        if sig != self._mes_last_sig:
+            self._mes_last_sig = sig
+            self._mes_stable_since = now
+            self._show_mes_status(
+                f"判定稳定中 0/{self.MES_STABLE_SECONDS:g} 秒…", TEXT_DIM)
+            return
+        stable_s = now - (self._mes_stable_since or now)
+        if stable_s < self.MES_STABLE_SECONDS:
+            self._show_mes_status(
+                f"判定稳定中 {stable_s:.1f}/{self.MES_STABLE_SECONDS:g} 秒…",
+                TEXT_DIM)
+            return
+        self._start_mes_upload(sn, self._mes_process())
+
+    def _retry_failed_mes(self) -> None:
+        """上一件上传失败后按冷却时间后台重传；换件不丢旧结果。"""
+        if not self._mes_failed or self._mes_busy:
+            return
+        if not self._mes_config().get("enabled"):
+            return
+        now = time.time()
+        for idx, (result, http_cfg, process, retry_at) in enumerate(self._mes_failed):
+            if now < retry_at:
+                continue
+            self._mes_failed.pop(idx)
+            self._mes_busy = True
+            self._mes_pending_sn = result.sn
+            self._mes_pending_http = http_cfg
+            self._mes_pending_process = process
+            self._show_mes_status(
+                f"MES 重传 {result.sn} 中（{process}）…", TEXT_DIM)
+            threading.Thread(target=self._run_mes_upload,
+                             args=(result, http_cfg, process),
+                             daemon=True).start()
+            return
+
+    def _finalize_mes_on_stop(self) -> None:
+        """停止测试时若还没上传，用最后一帧判定结果补发一次。"""
+        if self._mes_busy or not self._mes_config().get("enabled"):
+            return
+        sn = self._valid_sn()
+        if sn is None:
+            if self.sn_edit.text().strip():
+                self._show_mes_status("SN 无效，未上传 MES", YELLOW)
+            return
+        if self._mes_uploaded_sn == sn:
+            return
+        report = self.verdict.report
+        if report is None or report.timestamp <= self._mes_scan_ts:
+            return
+        if self.model.frame_count < self._mes_scan_frames + self.MES_MIN_FRAMES_AFTER_SCAN:
+            self._show_mes_status("数据不足，未上传 MES", YELLOW)
+            return
+        self._start_mes_upload(sn, self._mes_process())
 
     def _run_mes_upload(self, result: TestResult, http_cfg: HttpConfig,
                         process: str) -> None:
@@ -563,13 +792,31 @@ class MainWindow(QMainWindow):
 
     def _on_mes_upload_done(self, outcome, result: TestResult) -> None:
         self._mes_busy = False
-        enabled = bool(self._mes_config().get("enabled"))
-        for btn in self.mes_btns:
-            btn.setEnabled(enabled)
+        pending_sn = self._mes_pending_sn or result.sn
+        pending_http = self._mes_pending_http
+        pending_process = self._mes_pending_process
+        self._mes_pending_sn = None
+        self._mes_pending_http = None
+        self._mes_pending_process = None
+        if outcome.kind in ("ok", "ng", "empty"):
+            # 只锁定当前 SN；旧件重传成功时不能覆盖新件的已上传标记
+            if self._valid_sn() == pending_sn:
+                self._mes_uploaded_sn = pending_sn
+            self._mes_failed = [item for item in self._mes_failed
+                                if item[0].sn != pending_sn]
+        elif pending_http is not None and pending_process is not None:
+            # 网络失败：保留完整结果，冷却后后台重传；换件后也不丢
+            self._mes_failed.append(
+                (result, pending_http, pending_process,
+                 time.time() + self.MES_RETRY_COOLDOWN_S))
+            if len(self._mes_failed) > 50:
+                self._mes_failed.pop(0)
+            self._mes_stable_since = time.time()
         self._show_mes_outcome(outcome, result)
-        # 回到 SN 框并全选，下一次扫码直接覆盖上一件
-        self.sn_edit.setFocus()
-        self.sn_edit.selectAll()
+        # 当前 SN 仍是本次上传的 SN 时，回到 SN 框并全选，下一次扫码直接覆盖上一件
+        if self.sn_edit.text().strip() == result.sn:
+            self.sn_edit.setFocus()
+            self.sn_edit.selectAll()
 
     def _show_mes_status(self, text: str, color: str) -> None:
         self.mes_status.setText(text)
