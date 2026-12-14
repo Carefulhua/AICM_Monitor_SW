@@ -22,6 +22,10 @@ class DataStorage:
             "CREATE TABLE IF NOT EXISTS samples ("
             "timestamp REAL, channel TEXT, value REAL, unit TEXT)")
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_samples_ts ON samples(timestamp)")
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS curve_buckets ("
+            "bucket_ts INTEGER, channel TEXT, min REAL, max REAL, avg REAL,"
+            "n INTEGER, unit TEXT, PRIMARY KEY (bucket_ts, channel))")
         self.conn.commit()
         self._batch_frames: list[tuple] = []
         self._batch_samples: list[tuple] = []
@@ -71,6 +75,41 @@ class DataStorage:
         except OSError:
             return False
 
+    def add_curve_bucket(self, bucket_ts: int, channel: str, min_value: float,
+                         max_value: float, avg: float, n: int, unit: str) -> None:
+        """写入分钟桶；同一分钟重复写入时合并（崩溃重启后继续累计）。"""
+        self.conn.execute(
+            "INSERT INTO curve_buckets (bucket_ts, channel, min, max, avg, n, unit)"
+            " VALUES (?,?,?,?,?,?,?)"
+            " ON CONFLICT(bucket_ts, channel) DO UPDATE SET"
+            " min = MIN(curve_buckets.min, excluded.min),"
+            " max = MAX(curve_buckets.max, excluded.max),"
+            " avg = (curve_buckets.avg * curve_buckets.n + excluded.avg * excluded.n)"
+            "       / (curve_buckets.n + excluded.n),"
+            " n = curve_buckets.n + excluded.n,"
+            " unit = excluded.unit",
+            (int(bucket_ts), channel, round(min_value, 4), round(max_value, 4),
+             round(avg, 4), int(n), unit))
+        self.conn.commit()
+
+    def load_curve_buckets(self, since_ts: float = 0.0
+                           ) -> list[tuple[int, str, float, float, float, int, str]]:
+        rows = self.conn.execute(
+            "SELECT bucket_ts, channel, min, max, avg, n, unit FROM curve_buckets"
+            " WHERE bucket_ts >= ? ORDER BY bucket_ts, channel",
+            (int(since_ts),)).fetchall()
+        return [(int(ts), ch, lo, hi, avg, int(n), unit)
+                for ts, ch, lo, hi, avg, n, unit in rows]
+
+    def trim_curve_buckets(self, before_ts: float) -> None:
+        self.conn.execute("DELETE FROM curve_buckets WHERE bucket_ts < ?",
+                          (int(before_ts),))
+        self.conn.commit()
+
+    def clear_curve_buckets(self) -> None:
+        self.conn.execute("DELETE FROM curve_buckets")
+        self.conn.commit()
+
     def trim_before(self, cutoff: float) -> None:
         self.flush()
         self.conn.execute("DELETE FROM frames WHERE timestamp < ?", (cutoff,))
@@ -81,6 +120,7 @@ class DataStorage:
         self.flush()
         self.conn.execute("DELETE FROM frames")
         self.conn.execute("DELETE FROM samples")
+        self.conn.execute("DELETE FROM curve_buckets")
         self.conn.commit()
 
     def close(self) -> None:

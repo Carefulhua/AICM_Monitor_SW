@@ -184,7 +184,7 @@ class MainWindow(QMainWindow):
         self.overview = OverviewPanel(self.model, self.limits)
         self.camera = CameraPanel(self.model)
         self.io = IOPanel(self.model)
-        self.curves = CurvesPanel(self.model)
+        self.curves = CurvesPanel(self.model, self.storage, self.limits)
         self.log = LogPanel(self.model)
         self.send = SendPanel(self.decoder.db, self._send_can)
         self.verdict = VerdictPanel(self.model, self.limits)
@@ -287,7 +287,7 @@ class MainWindow(QMainWindow):
             self._t_start = time.time()
             self.verdict.reset()
             self._reset_mes_cycle(scanned=True)
-            self.curves.clear_all()
+            # 曲线按绝对时间持久化；启动新测试不清历史，仅「清空」按钮清空
             self.log.clear_rows()
             self._log_visible = True
             self.source.start_receiving(self.on_frame)
@@ -857,6 +857,7 @@ class MainWindow(QMainWindow):
         self._stop_all()
         if self.source is not None:
             self.source.close()
+        self.curves.flush()
         self.storage.close()
         event.accept()
 

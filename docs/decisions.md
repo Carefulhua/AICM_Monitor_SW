@@ -86,3 +86,9 @@
 - `Hdmi` 状态位按原始值 `>=1` 判正常，只有 0 异常；不再按 `raw == 1` 严格比较。
 - `data/decoder.py` 的 `StatusDef` 新增通用 `normal_min` 字段，`is_status_normal`/`status_text` 优先按 `raw >= normal_min` 判定；未配置时仍走 `normal_values`/`normal`。
 - IO 页 HDMI 文本同步：`>=1` 显示“正常”，0 显示“异常”。
+
+## 2026-12-14 曲线 80 小时持久化
+- 曲线不再用 8000 点均值折半，改为每通道每 1 分钟一个桶，保存 `min/max/avg/n` 到 SQLite `curve_buckets`。
+- 保留最近 96 小时；启动自动加载，「清空」时与 frames/samples 一起清除；启动/停止测试不再清曲线，支持连续换件、跨测试 80h 记录。
+- 曲线显示 avg 主线 + min/max 包络，超限桶标红；每通道显示最高/最低/超限次数；悬停显示该分钟高/低/均。
+- 横轴改为绝对本地时间；范围按钮 全部/24h/6h/1h，支持滚轮缩放与拖动；仅 dev 完整版有曲线页，工厂版不受影响。
