@@ -107,3 +107,8 @@
 - `config/signals.json` 增加三路描述与 status 定义，纳入自动判定；`SN` 只加描述，不进 status，避免 64 位标识参与 PASS/FAIL。
 - IO 页 Row3 Col1 新增「SOC 状态」组（PPS/SwiQE/HDMI）与 SN 十六进制显示（`0x%016X`），三版本一致。
 - 仿真器补发 `Pps/SwiQE/Hdmi=1` 和 `SocTXStatus4(SN=0x260917000320)`，避免仿真下误判“未收到状态位/报文”。
+
+## 2026-12-14 HDMI 判定改为 >=1 正常
+- `Hdmi` 状态位按原始值 `>=1` 判正常，只有 0 异常；不再按 `raw == 1` 严格比较。
+- `data/decoder.py` 的 `StatusDef` 新增通用 `normal_min` 字段，`is_status_normal`/`status_text` 优先按 `raw >= normal_min` 判定；未配置时仍走 `normal_values`/`normal`。
+- IO 页 HDMI 文本同步：`>=1` 显示“正常”，0 显示“异常”。
