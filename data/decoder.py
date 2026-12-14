@@ -49,6 +49,8 @@ class StatusDef:
     normal: int
     values: Dict[int, str] = field(default_factory=dict)
     normal_values: Optional[List[int]] = None
+    # 原始值 >= normal_min 视为正常（如 HDMI：1 及以上都正常）
+    normal_min: Optional[int] = None
     # 未接负载通道：开路（3）时由判定器放行，不改变原始状态显示
     unconnected: bool = False
     # 本状态位的错误值可由这些未接通道的开路状态解释而放行
@@ -113,12 +115,17 @@ class Decoder:
         st = self.statuses.get(sig_name)
         if st is None:
             return str(raw)
+        if st.normal_min is not None:
+            key = 1 if raw >= st.normal_min else 0
+            return st.values.get(key, "正常" if raw >= st.normal_min else "异常")
         return st.values.get(raw, str(raw))
 
     def is_status_normal(self, sig_name: str, raw: int) -> bool:
         st = self.statuses.get(sig_name)
         if st is None:
             return True
+        if st.normal_min is not None:
+            return raw >= st.normal_min
         if st.normal_values is not None:
             return raw in st.normal_values
         return raw == st.normal
