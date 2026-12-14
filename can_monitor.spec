@@ -6,6 +6,7 @@
 """
 import os
 import sys
+from pathlib import Path
 
 
 def _find_conda_dll(*names: str) -> list[str]:
@@ -39,7 +40,9 @@ _EXTRA_DLLS = _find_conda_dll(
 
 datas = [
     ("config", "config"),
-    ("dbc", "dbc"),
+    # dbc 目录整体打包，但排除 Excel 打开时生成的 ~$ 临时锁文件
+    *[(str(p), "dbc") for p in Path("dbc").glob("*")
+      if p.is_file() and not p.name.startswith("~$")],
     ("can_driver/dev_info.json", "can_driver"),
     # 周立功官方 kerneldlls（zlgcan.dll 运行时按自身目录查找该文件夹），
     # 必须整体随包分发才能打开 USBCANFD/UCANFD 设备
