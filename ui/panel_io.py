@@ -197,6 +197,28 @@ class IOPanel(QWidget):
         eth_lay.addStretch()
         grid.addWidget(eth_wrap, 3, 0)
 
+        # ── Row 3 Col 1: SOC 状态 / SN ────────────────────
+        soc_wrap = QWidget()
+        soc_lay = QVBoxLayout(soc_wrap)
+        soc_lay.setContentsMargins(0, 0, 0, 0)
+        soc_lay.setSpacing(6)
+
+        self.soc_grp = StatusGroup("SOC 状态", cols=3)
+        for sig, label in (("Pps", "PPS"), ("SwiQE", "SwiQE"), ("Hdmi", "HDMI")):
+            self.soc_grp.add_cell(sig, label)
+        soc_lay.addWidget(self.soc_grp)
+
+        sn_row = QHBoxLayout()
+        sn_row.addWidget(QLabel("SN:"))
+        self.sn_label = QLabel("--")
+        self.sn_label.setStyleSheet(
+            "font-family: Consolas, monospace; color: #cccccc;")
+        sn_row.addWidget(self.sn_label)
+        sn_row.addStretch()
+        soc_lay.addLayout(sn_row)
+        soc_lay.addStretch()
+        grid.addWidget(soc_wrap, 3, 1)
+
         # 均匀分布
         for col in range(2):
             grid.setColumnStretch(col, 1)
@@ -220,6 +242,7 @@ class IOPanel(QWidget):
             (self.i2c_grp, [f"I2cDes{i}" for i in range(I2C_DES_COUNT)]
                            + [f"I2cSer{i}" for i in range(I2C_SER_COUNT)]),
             (self.eth_grp, ETH_SIGS),
+            (self.soc_grp, ["Pps", "SwiQE", "Hdmi"]),
         ]:
             for sig in keys:
                 raw = self.model.raw_of(sig)
@@ -245,6 +268,9 @@ class IOPanel(QWidget):
             raw = self.model.raw_of(sig)
             label.setText(self.model.decoder._status_text(sig, raw)
                           if raw is not None else "--")
+        # SOC SN（64 位）
+        raw_sn = self.model.raw_of("SN")
+        self.sn_label.setText(f"0x{raw_sn:016X}" if raw_sn is not None else "--")
 
     def _cnt(self, sig: str):
         raw = self.model.raw_of(sig)
