@@ -111,6 +111,13 @@ def main():
     model.raw["U1000_Test_Status"] = 8
     assert not collect_verdict(model, limits).ok
 
+    # HDMI：原始值 >=1 均正常，只有 0 异常
+    assert not decoder.is_status_normal("Hdmi", 0)
+    for raw in (1, 2, 3):
+        assert decoder.is_status_normal("Hdmi", raw), raw
+    assert decoder.status_text("Hdmi", 2) == "正常"
+    assert decoder.status_text("Hdmi", 0) == "异常"
+
     # 未接负载放行：P230 开路 -> PASS；U1000 的错误(8)由 P230 开路解释 -> PASS
     model.raw["HSD_Status_P230"] = 3
     report = collect_verdict(model, limits)

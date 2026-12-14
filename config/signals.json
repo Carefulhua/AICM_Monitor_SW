@@ -1586,6 +1586,7 @@
       "desc": "SOC端HDMI状态",
       "msg": "SocTXStatus2",
       "normal": 1,
+      "normal_min": 1,
       "values": {
         "0": "异常",
         "1": "正常"
