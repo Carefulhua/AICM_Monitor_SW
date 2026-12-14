@@ -2,7 +2,7 @@
 
 - Updated: 2026-12-14
 - Branch: dev（完整 7 页）；工厂分支 `Factory-DIP` / `Factory-Manual`
-- Commits: dev `4960c81`、Factory-Manual `95fc701`、Factory-DIP `af1ec30`（均已推送）
+- Commits: dev `576a0ca`、Factory-Manual `95fc701`、Factory-DIP `af1ec30`（均已推送）
 - Session focus: 三版本同步 MCU 261214 DBC，并在 IO 页展示 SOC 新信号
 
 ## Current Objective
@@ -16,6 +16,7 @@
 - `ui/panel_io.py` Row3 Col1 新增「SOC 状态」组与 SN 十六进制显示（`0x%016X`）。
 - `can_driver/simulator.py` 补发 Pps/SwiQE/Hdmi=1 与 `SocTXStatus4(SN=0x260917000320)`。
 - 完整版 `dev` 已同步工厂版公共逻辑：自动上传、SN 严格校验、扫码枪任意焦点、每件独立开始时间、失败重传；保留曲线/报文/发送三页。
+- 曲线页支持 80h 长时监控：新增 SQLite `curve_buckets` 分钟桶（min/max/avg/n，保留 96h），avg + min/max 包络、超限标红、每通道高/低/超限统计、全部/24h/6h/1h、滚轮/拖动、绝对时间轴、悬停分钟值；重启加载，清空时清曲线。
 - `can_monitor.spec` 打包时排除 `~$` Office 临时锁文件。
 
 ## Verification
