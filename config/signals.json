@@ -183,6 +183,10 @@
     "SYS_VIN_SV_AI_i": "THOR Module 3.3V电压采集信号整数位",
     "SpiR": "SOC端SPI",
     "SsdRw": "",
+    "Pps": "SOC端PPS状态（0异常/1正常）",
+    "SwiQE": "SOC端SwiQE状态（0异常/1正常）",
+    "Hdmi": "SOC端HDMI状态（0异常/1正常）",
+    "SN": "SOC SN 序列号（64 位）",
     "TBOX_WP_AI_f": "TBOX的电压采集信号小数位",
     "TBOX_WP_AI_i": "TBOX的电压采集信号整数位",
     "TBOX_WP_Status": "TBOX电压采集值状态信号",
@@ -1553,6 +1557,33 @@
     },
     "SsdRw": {
       "desc": "SsdRw",
+      "msg": "SocTXStatus2",
+      "normal": 1,
+      "values": {
+        "0": "异常",
+        "1": "正常"
+      }
+    },
+    "Pps": {
+      "desc": "SOC端PPS状态",
+      "msg": "SocTXStatus2",
+      "normal": 1,
+      "values": {
+        "0": "异常",
+        "1": "正常"
+      }
+    },
+    "SwiQE": {
+      "desc": "SOC端SwiQE状态",
+      "msg": "SocTXStatus2",
+      "normal": 1,
+      "values": {
+        "0": "异常",
+        "1": "正常"
+      }
+    },
+    "Hdmi": {
+      "desc": "SOC端HDMI状态",
       "msg": "SocTXStatus2",
       "normal": 1,
       "values": {
