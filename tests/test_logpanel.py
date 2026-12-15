@@ -20,10 +20,30 @@ def main():
     # 模拟 main_window.on_frame -> _log_queue -> add_frames 的真实数据类型
     ids = list(decoder.db.messages.keys())[:4]
     frames = [CANFrame(can_id=i, data=bytes(range(8)), timestamp=i*0.1+0.123) for i in ids]
+    # 追加 SocTXStatus2 / SocTXStatus4，验证解析值列
+    frames.append(CANFrame(can_id=0x658, data=bytes.fromhex("ff7b1105fe3906e2"),
+                           timestamp=0.523))
+    frames.append(CANFrame(can_id=0x660, data=bytes.fromhex("333dace74a010000"),
+                           timestamp=0.623))
     model.record(frames[0].can_id, frames[0].data, frames[0].timestamp)
     panel.add_frames(frames)
     rows = panel.table.rowCount()
     assert rows == len(frames), f"rows={rows} != {len(frames)}"
+
+    def summary_for(name):
+        for r in range(rows):
+            if panel.table.item(r, 2).text() == name:
+                return panel.table.item(r, 5).text()
+        raise AssertionError(f"{name} row not found")
+
+    status2 = summary_for("SocTXStatus2")
+    assert "Pps=异常" in status2, status2
+    assert "SwiQE=正常" in status2, status2
+    assert "Hdmi=3(正常)" in status2, status2
+    status4 = summary_for("SocTXStatus4")
+    assert "SN=1421226032435" in status4, status4
+    print(f"[OK] SocTXStatus2 解析值: {status2}")
+    print(f"[OK] SocTXStatus4 解析值: {status4}")
     print(f"[OK] 渲染 {rows} 行, 首行 时间={panel.table.item(0,0).text()} ID={panel.table.item(0,1).text()}")
     print("LOG PANEL RENDER PASS")
 

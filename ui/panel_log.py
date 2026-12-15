@@ -195,6 +195,26 @@ class LogPanel(QWidget):
     def _summarize(self, frame_id: int, msg, data: bytes):
         if msg is None:
             return ""
+        # SocTXStatus 系列：直接展示 DBC 解码后的每个信号，便于一眼看懂报文
+        if msg.name.startswith("SocTXStatus"):
+            decoded = self.model.decoder.decode(frame_id, data)
+            if decoded:
+                parts = []
+                for name, sig in decoded["signals"].items():
+                    if name == "SN":
+                        parts.append(f"SN={sig.raw}")
+                    elif name in self.model.decoder.statuses:
+                        text = self.model.decoder.status_text(name, sig.raw)
+                        if sig.raw in (0, 1):
+                            parts.append(f"{name}={text}")
+                        else:
+                            parts.append(f"{name}={sig.raw}({text})")
+                    else:
+                        value = round(sig.phys, 2)
+                        if value == int(value):
+                            value = int(value)
+                        parts.append(f"{name}={value}{msg.signals[name].unit}")
+                return "  ".join(parts)
         parts = []
         raw_map = self.model.msg_raw.get(frame_id, {})
         for ch in self._ch_by_msg.get(msg.name, ()):

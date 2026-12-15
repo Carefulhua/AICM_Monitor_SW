@@ -97,3 +97,8 @@
 - 曲线页只保留温度监控：板温（`MCUTempData`）与 SOC 温度（`SocTXStatus3`），两张图并排一行。
 - 删除 CPU 负载通道选择、第三张 CPU 负载图与相关统计；`curve_buckets` 旧 CPU 历史不再加载（按温度通道过滤）。
 - CPU 负载仍保留在总览/判定/MES 数值项中，只是不画曲线。
+
+## 2026-12-15 报文页显示 SocTXStatus 解析值
+- 完整版报文页「解析值」列对 `SocTXStatus*` 系列调用 `decoder.decode()` 逐信号展示：status 信号用 `status_text`（0/1 显示正常/异常，其它原始值显示 `raw(文本)`，如 `Hdmi=3(正常)`），`SN` 十进制，其余信号显示 phys+单位。
+- 其它报文保留原有 conversion 数值通道摘要。
+- 同步把 DBC `Hdmi` 从 1 bit 改为 `44|2@1+ [0|3]`（匹配 MCU 把 3 放在 bit44-45 的打包）；判定仍按 `normal_min=1`（>=1 正常）。
