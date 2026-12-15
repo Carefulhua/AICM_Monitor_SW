@@ -1,4 +1,4 @@
-"""曲线面板：板温/SOC温度/CPU负载 长时间（≥80h）分钟桶曲线。
+"""曲线面板：板温/SOC温度 长时间（≥80h）分钟桶曲线。
 
 每个通道每分钟聚合 min/max/avg/n：当前分钟在内存实时刷新，跨分钟写入
 SQLite（curve_buckets）。启动时加载最近 96h 历史，横轴用绝对时间，
@@ -116,8 +116,6 @@ class CurvePlot(QWidget):
                 cb.setChecked(name in ("SOC_TEMP", "TEMP5152"))
             elif title == "SOC温度":
                 cb.setChecked(name in ("TempCpu", "TempGpu"))
-            elif title == "CPU负载":
-                cb.setChecked(name in ("CPU0_Load", "CPU1_Load"))
             else:
                 cb.setChecked(False)
             cb.toggled.connect(self._rebuild)
@@ -306,7 +304,7 @@ class CurvePlot(QWidget):
 
 
 class CurvesPanel(QWidget):
-    """曲线面板：2 行布局 — 板温/SOC温度(并列) + CPU负载(满宽)。"""
+    """曲线面板：只保留温度监控 — 板温/SOC温度 并排一行。"""
 
     def __init__(self, model: BusModel, storage: DataStorage, limits: Limits,
                  parent=None):
@@ -325,9 +323,8 @@ class CurvesPanel(QWidget):
                   and dch[n].msg == "MCUTempData"]
         soc_tnames = [n for n in model.channels if model.channels[n].unit == "℃"
                       and dch[n].msg == "SocTXStatus3"]
-        cpu_names = [n for n in model.channels if model.channels[n].unit == "%"]
 
-        self.channel_names = list(dict.fromkeys(tnames + soc_tnames + cpu_names))
+        self.channel_names = list(dict.fromkeys(tnames + soc_tnames))
         self.units = {n: model.channels[n].unit for n in self.channel_names}
         self.history: dict[str, dict[str, list[float]]] = {
             n: {"ts": [], "min": [], "max": [], "avg": [], "n": []}
@@ -369,12 +366,7 @@ class CurvesPanel(QWidget):
 
         row1_widget = QWidget()
         row1_widget.setLayout(row1)
-        layout.addWidget(row1_widget, 2)  # stretch=2
-
-        # ── 第二行: CPU 负载 (满宽) ──────────────────────────
-        self.cpu_plot = CurvePlot("CPU负载", "%", cpu_names, self.history,
-                                  self.accumulator, self.limits)
-        layout.addWidget(self.cpu_plot, 1)  # stretch=1
+        layout.addWidget(row1_widget, 1)
 
         self._render(time.time())
 
@@ -426,12 +418,12 @@ class CurvesPanel(QWidget):
 
     def _set_range(self, hours: float | None):
         now = time.time()
-        for plot in (self.temp_plot, self.soc_temp_plot, self.cpu_plot):
+        for plot in (self.temp_plot, self.soc_temp_plot):
             plot.set_time_range(hours, now)
         self._render(now)
 
     def _render(self, now: float):
-        for plot in (self.temp_plot, self.soc_temp_plot, self.cpu_plot):
+        for plot in (self.temp_plot, self.soc_temp_plot):
             plot.refresh(now)
         self._last_render = now
 
@@ -458,6 +450,6 @@ class CurvesPanel(QWidget):
             for key in ("ts", "min", "max", "avg", "n"):
                 h[key].clear()
         self.storage.clear_curve_buckets()
-        for plot in (self.temp_plot, self.soc_temp_plot, self.cpu_plot):
+        for plot in (self.temp_plot, self.soc_temp_plot):
             plot.clear_data()
         self._last_render = 0.0
