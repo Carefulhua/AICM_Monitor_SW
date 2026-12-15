@@ -100,5 +100,6 @@
 
 ## 2026-12-15 报文页显示 SocTXStatus 解析值
 - 完整版报文页「解析值」列对 `SocTXStatus*` 系列调用 `decoder.decode()` 逐信号展示：status 信号用 `status_text`（0/1 显示正常/异常，其它原始值显示 `raw(文本)`，如 `Hdmi=3(正常)`），`SN` 十进制，其余信号显示 phys+单位。
-- 其它报文保留原有 conversion 数值通道摘要。
+- 无 conversion 通道的报文同样逐信号解码显示（`DVtest_Switch`、`McuCanStatus`、`McuLSDStatus`、`Mcu_USV_Status`、`HSD_PORT_Status` 等）；其它有 conversion 的报文保留原有数值通道摘要。
+- 表格下方新增「选中行完整解析值」只读面板：选中一行显示时间/ID/报文、数据(hex) 与完整解析值，解决长解析值在表格单行被省略的问题。
 - 同步把 DBC `Hdmi` 以仓库最新 `dbc/DVtest.dbc` 为准（`44|4@1+`），三版本同步；判定仍按 `normal_min=1`（>=1 正常）。

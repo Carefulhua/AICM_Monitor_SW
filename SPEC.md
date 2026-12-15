@@ -128,7 +128,7 @@ ui/
   panel_camera.py          相机（11 路 × 3 状态 LED + FPS + Rc + json 缺失）
   panel_io.py              IO 状态（HSD/LSD/USV/CAN/I2C 组 + 错误计数）
   panel_curves.py          曲线（仅温度：板温/SOC温度 分钟桶，SQLite 96h，avg+min/max）
-  panel_log.py             报文日志（时间/ID/报文/hex/bin/解析值；SocTXStatus 系列逐信号显示解码值，超时红显）
+  panel_log.py             报文日志（时间/ID/报文/hex/bin/解析值；无 conversion 报文与 SocTXStatus 系列逐信号显示解码值；选中行下方显示完整解析值；超时红显）
 ```
 
 **线程模型**: CAN 接收线程只调用 `BusModel.record()`（纯数据操作）；Qt 控件与 SQLite 仅在主线程 100ms 定时器 `on_refresh` 中访问（帧经队列排空）。

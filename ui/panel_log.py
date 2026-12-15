@@ -4,9 +4,9 @@ from __future__ import annotations
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor, QFont, QKeySequence, QCursor
 from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QHBoxLayout,
-                             QHeaderView, QLabel, QMenu, QPushButton,
-                             QTableWidget, QTableWidgetItem, QVBoxLayout,
-                             QWidget)
+                             QHeaderView, QLabel, QMenu, QPlainTextEdit,
+                             QPushButton, QTableWidget, QTableWidgetItem,
+                             QVBoxLayout, QWidget)
 
 from typing import TYPE_CHECKING
 
@@ -94,7 +94,7 @@ class LogPanel(QWidget):
 
         top = QHBoxLayout()
         top.addWidget(QLabel(f"报文实时日志（显示最近 {MAX_ROWS} 帧）"))
-        hint = QLabel("悬停单元格后 Ctrl+C 复制")
+        hint = QLabel("悬停单元格后 Ctrl+C 复制；选中一行查看完整解析值")
         hint.setStyleSheet(f"color: {TEXT_DIM};")
         top.addWidget(hint)
         top.addStretch()
@@ -141,6 +141,19 @@ class LogPanel(QWidget):
         font = QFont("Consolas", 9)
         self.table.setFont(font)
         lay.addWidget(self.table)
+
+        lay.addWidget(QLabel("选中行完整解析值"))
+        self.detail = QPlainTextEdit()
+        self.detail.setReadOnly(True)
+        self.detail.setPlaceholderText("选中上方一行查看完整报文与解析值")
+        self.detail.setMaximumHeight(150)
+        self.detail.setMinimumHeight(64)
+        self.detail.setFont(font)
+        self.detail.setStyleSheet(
+            "QPlainTextEdit { background-color: #1e1e1e; color: #cccccc;"
+            " border: 1px solid #3a3a3a; padding: 4px; }")
+        lay.addWidget(self.detail)
+        self.table.itemSelectionChanged.connect(self._update_detail)
 
         self.copy_btn.clicked.connect(self.table.copy_all)
         self.clear_btn.clicked.connect(self.clear_rows)
@@ -195,8 +208,9 @@ class LogPanel(QWidget):
     def _summarize(self, frame_id: int, msg, data: bytes):
         if msg is None:
             return ""
-        # SocTXStatus 系列：直接展示 DBC 解码后的每个信号，便于一眼看懂报文
-        if msg.name.startswith("SocTXStatus"):
+        # SocTXStatus 系列与无 conversion 数值通道的报文：逐信号展示 DBC 解码值
+        if (msg.name.startswith("SocTXStatus")
+                or not self._ch_by_msg.get(msg.name)):
             decoded = self.model.decoder.decode(frame_id, data)
             if decoded:
                 parts = []
@@ -228,6 +242,24 @@ class LogPanel(QWidget):
                 parts.append(f"{ch.name}={value:.2f}{ch.unit}")
         return "  ".join(parts)
 
+    def _update_detail(self):
+        """选中行时在下方显示完整报文名、十六进制数据与解析值。"""
+        rows = self.table._selected_rows()
+        if not rows:
+            self.detail.clear()
+            return
+        r = rows[0]
+        cells = []
+        for c in range(self.table.columnCount()):
+            item = self.table.item(r, c)
+            cells.append(item.text() if item else "")
+        self.detail.setPlainText(
+            f"时间: {cells[0]}    ID: {cells[1]}    报文: {cells[2]}\n"
+            f"数据(hex): {cells[3]}\n"
+            f"解析值: {cells[5]}"
+        )
+
     def clear_rows(self):
         self.table.setRowCount(0)
         self._rows = 0
+        self.detail.clear()
