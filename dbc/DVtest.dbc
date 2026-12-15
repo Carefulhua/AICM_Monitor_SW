@@ -194,7 +194,7 @@ BO_ 1624 SocTXStatus2: 8 ADCU
  SG_ eth1_1 : 41|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ Pps : 42|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ SwiQE : 43|1@1+ (1,0) [0|1] "" Vector__XXX
- SG_ Hdmi : 44|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ Hdmi : 44|2@1+ (1,0) [0|3] "" Vector__XXX
  SG_ Rc : 55|16@0+ (1,0) [0|65535] "" Vector__XXX
 
 BO_ 1625 SocTXStatus3: 8 ADCU
