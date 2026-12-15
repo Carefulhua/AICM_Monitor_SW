@@ -79,7 +79,7 @@
 ## 2026-12-14 新增 SOC Pps/SwiQE/Hdmi 与 SN 展示
 - MCU 261214 DBC 在 `SocTXStatus2` 新增 `Pps`/`SwiQE`/`Hdmi` 三路健康位（0=异常、1=正常），新增 `SocTXStatus4.SN`（64 位）。
 - `config/signals.json` 增加三路描述与 status 定义，纳入自动判定；`SN` 只加描述，不进 status，避免 64 位标识参与 PASS/FAIL。
-- IO 页 Row3 Col1 新增「SOC 状态」组（PPS/SwiQE/HDMI）与 SN 十六进制显示（`0x%016X`），三版本一致。
+- IO 页 Row3 Col1 新增「SOC 状态」组（PPS/SwiQE/HDMI）与 SN 十进制显示（`str(raw)`，不再显示十六进制），三版本一致。
 - 仿真器补发 `Pps/SwiQE/Hdmi=1` 和 `SocTXStatus4(SN=0x260917000320)`，避免仿真下误判“未收到状态位/报文”。
 
 ## 2026-12-14 HDMI 判定改为 >=1 正常

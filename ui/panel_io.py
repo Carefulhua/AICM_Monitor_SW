@@ -270,7 +270,7 @@ class IOPanel(QWidget):
                           if raw is not None else "--")
         # SOC SN（64 位）
         raw_sn = self.model.raw_of("SN")
-        self.sn_label.setText(f"0x{raw_sn:016X}" if raw_sn is not None else "--")
+        self.sn_label.setText(str(raw_sn) if raw_sn is not None else "--")
 
     def _cnt(self, sig: str):
         raw = self.model.raw_of(sig)
