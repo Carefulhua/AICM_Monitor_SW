@@ -2,12 +2,12 @@
 
 - Updated: 2026-12-15
 - Branch: dev（完整 7 页）；工厂分支 `Factory-DIP` / `Factory-Manual`
-- Commits: dev `f1aefd7`、Factory-Manual `0539fb1`、Factory-DIP `9f02bb5`（均已推送）
+- Commits: dev `a63eefc`（DBC `41b292c`）、Factory-Manual `9e17e7a`、Factory-DIP `6ca7a73`（均已推送）
 - Session focus: 报文页显示 SocTXStatus 解析值；DBC 以仓库最新为准（Hdmi 4 bit）
 
 ## Current Objective
 
-报文页已显示 SocTXStatus 逐信号解析值，三版本 DBC 已同步仓库最新版（Hdmi 4 bit），等待重新打包；等待现场用真实 MES 联调。
+报文页已修复：无 conversion 通道的报文也显示解析值，选中行下方显示完整解析值；三版本已用仓库最新 DBC（Hdmi 4 bit）重新打包；等待现场用真实 MES 联调。
 
 ## Completed
 
@@ -17,7 +17,8 @@
 - `can_driver/simulator.py` 补发 Pps/SwiQE/Hdmi=1 与 `SocTXStatus4(SN=0x260917000320)`。
 - 完整版 `dev` 已同步工厂版公共逻辑：自动上传、SN 严格校验、扫码枪任意焦点、每件独立开始时间、失败重传；保留曲线/报文/发送三页。
 - 曲线页支持 80h 长时监控：新增 SQLite `curve_buckets` 分钟桶（min/max/avg/n，保留 96h），avg + min/max 包络、超限标红、每通道高/低/超限统计、全部/24h/6h/1h、滚轮/拖动、绝对时间轴、悬停分钟值；重启加载，清空时清曲线。 曲线页只保留板温/SOC温度，CPU 负载曲线已移除（2026-12-15）。
-- 报文页「解析值」列对 `SocTXStatus*` 系列逐信号解码展示：状态位显示正常/异常，非 0/1 显示 `raw(文本)`（如 `Hdmi=3(正常)`），`SN` 显示十进制；其他报文保留数值通道摘要。
+- 报文页「解析值」列对 `SocTXStatus*` 及所有无 conversion 通道报文（`McuCanStatus`、`McuLSDStatus`、`Mcu_USV_Status`、`DVtest_Switch`、`HSD_PORT_Status` 等）逐信号解码展示：状态位显示正常/异常，非 0/1 显示 `raw(文本)`（如 `Hdmi=3(正常)`），`SN` 显示十进制；有 conversion 的报文保留数值通道摘要。
+- 报文页表格下方新增「选中行完整解析值」只读面板，选中行显示时间/ID/报文、数据(hex) 与完整解析值，解决长解析值被单行省略的问题。
 - DBC 以仓库最新 `dbc/DVtest.dbc` 为准（`Hdmi : 44|4@1+`），三版本 DBC 已同步。
 - `can_monitor.spec` 打包时排除 `~$` Office 临时锁文件。
 
@@ -26,9 +27,9 @@
 - `tests/test_report.py` → TEST PASS（三分支）。
 - `tests/smoke_ui.py` → SMOKE TEST PASS，verdict PASS 144 项。
 - `tests/mes_ui_check.py` → MES UI CHECK PASS（dev / Factory-Manual）。
-- `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`）。
+- `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`，McuCanStatus 含 `CAN1_Status=正常`，选中行详情面板通过）。
 - `tests/test_verdict.py` / `tests/test_report.py` / `tests/test_curve_buckets.py` → TEST PASS。
-- 三个发布包：420 / 420 / 567 文件；DBC 均为 `Hdmi : 44|4@1+`；完整版 `ui.panel_log` 含 `SocTXStatus` 与 `SN=` 解析逻辑。
+- 三个发布包：420 / 420 / 567 文件；DBC 均为 `Hdmi : 44|4@1+`；完整版 `ui.panel_log` 含 `SocTXStatus`/`SN=` 解析、`_update_detail` 与 `detail` 面板。
 - 三个发布包内：signals 含 Pps/SwiQE/Hdmi/SN；SN 未进 status；DBC 含 SocTXStatus4；无 `~$` 锁文件；panel_io 含 `soc_grp`/`sn_label`；process/variant 正确。
 
 ## Release Packages
