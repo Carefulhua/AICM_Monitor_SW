@@ -101,4 +101,4 @@
 ## 2026-12-15 报文页显示 SocTXStatus 解析值
 - 完整版报文页「解析值」列对 `SocTXStatus*` 系列调用 `decoder.decode()` 逐信号展示：status 信号用 `status_text`（0/1 显示正常/异常，其它原始值显示 `raw(文本)`，如 `Hdmi=3(正常)`），`SN` 十进制，其余信号显示 phys+单位。
 - 其它报文保留原有 conversion 数值通道摘要。
-- 同步把 DBC `Hdmi` 从 1 bit 改为 `44|2@1+ [0|3]`（匹配 MCU 把 3 放在 bit44-45 的打包）；判定仍按 `normal_min=1`（>=1 正常）。
+- 同步把 DBC `Hdmi` 以仓库最新 `dbc/DVtest.dbc` 为准（`44|4@1+`），三版本同步；判定仍按 `normal_min=1`（>=1 正常）。
