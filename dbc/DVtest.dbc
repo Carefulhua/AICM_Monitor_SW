@@ -162,6 +162,7 @@ BO_ 1623 SocTXStatus1: 8 ADCU
  SG_ Cam10FPS : 56|8@1+ (1,0) [0|255] "" Vector__XXX
 
 BO_ 1624 SocTXStatus2: 8 ADCU
+ SG_ USB : 27|1@1+ (1,0) [0|0] "" Vector__XXX
  SG_ I2cDes0 : 0|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ I2cDes1 : 1|1@1+ (1,0) [0|1] "" Vector__XXX
  SG_ I2cDes2 : 2|1@1+ (1,0) [0|1] "" Vector__XXX
@@ -518,42 +519,42 @@ BA_DEF_DEF_  "NmBaseAddress" 0;
 BA_DEF_DEF_  "NmMessageCount" 0;
 BA_DEF_DEF_  "BusType" "CAN";
 BA_ "DBName" "DVTEST";
-BA_ "GenMsgCycleTime" BO_ 1616 100;
 BA_ "VFrameFormat" BO_ 1616 2;
-BA_ "GenMsgCycleTime" BO_ 1617 100;
+BA_ "GenMsgCycleTime" BO_ 1616 100;
 BA_ "VFrameFormat" BO_ 1617 2;
-BA_ "GenMsgCycleTime" BO_ 1618 100;
+BA_ "GenMsgCycleTime" BO_ 1617 100;
 BA_ "VFrameFormat" BO_ 1618 2;
-BA_ "GenMsgCycleTime" BO_ 1619 100;
+BA_ "GenMsgCycleTime" BO_ 1618 100;
 BA_ "VFrameFormat" BO_ 1619 2;
-BA_ "GenMsgCycleTime" BO_ 1620 100;
+BA_ "GenMsgCycleTime" BO_ 1619 100;
 BA_ "VFrameFormat" BO_ 1620 2;
-BA_ "GenMsgCycleTime" BO_ 1621 100;
+BA_ "GenMsgCycleTime" BO_ 1620 100;
 BA_ "VFrameFormat" BO_ 1621 2;
-BA_ "GenMsgCycleTime" BO_ 1622 100;
+BA_ "GenMsgCycleTime" BO_ 1621 100;
 BA_ "VFrameFormat" BO_ 1622 2;
-BA_ "GenMsgCycleTime" BO_ 1623 100;
+BA_ "GenMsgCycleTime" BO_ 1622 100;
 BA_ "VFrameFormat" BO_ 1623 2;
+BA_ "GenMsgCycleTime" BO_ 1623 100;
+BA_ "VFrameFormat" BO_ 1624 0;
 BA_ "GenMsgCycleTime" BO_ 1624 100;
-BA_ "VFrameFormat" BO_ 1624 2;
-BA_ "GenMsgCycleTime" BO_ 1625 100;
 BA_ "VFrameFormat" BO_ 1625 2;
-BA_ "GenMsgCycleTime" BO_ 1632 100;
+BA_ "GenMsgCycleTime" BO_ 1625 100;
 BA_ "VFrameFormat" BO_ 1632 2;
-BA_ "GenMsgCycleTime" BO_ 1626 100;
+BA_ "GenMsgCycleTime" BO_ 1632 100;
 BA_ "VFrameFormat" BO_ 1626 2;
-BA_ "GenMsgCycleTime" BO_ 1627 100;
+BA_ "GenMsgCycleTime" BO_ 1626 100;
 BA_ "VFrameFormat" BO_ 1627 2;
-BA_ "GenMsgCycleTime" BO_ 1628 100;
+BA_ "GenMsgCycleTime" BO_ 1627 100;
 BA_ "VFrameFormat" BO_ 1628 2;
-BA_ "GenMsgCycleTime" BO_ 1629 100;
+BA_ "GenMsgCycleTime" BO_ 1628 100;
 BA_ "VFrameFormat" BO_ 1629 2;
-BA_ "GenMsgCycleTime" BO_ 1630 100;
+BA_ "GenMsgCycleTime" BO_ 1629 100;
 BA_ "VFrameFormat" BO_ 1630 2;
-BA_ "GenMsgCycleTime" BO_ 1631 100;
+BA_ "GenMsgCycleTime" BO_ 1630 100;
 BA_ "VFrameFormat" BO_ 1631 2;
-BA_ "GenMsgCycleTime" BO_ 1664 1000;
+BA_ "GenMsgCycleTime" BO_ 1631 100;
 BA_ "VFrameFormat" BO_ 1664 2;
+BA_ "GenMsgCycleTime" BO_ 1664 1000;
 BA_ "GenSigEVName" SG_ 1616 AD1_AI_i "AD1_AI_i";
 BA_ "GenSigEVName" SG_ 1616 AD1_AI_f "AD1_AI_f";
 BA_ "GenSigEVName" SG_ 1616 IGN_AI_i "IGN_AI_i";
