@@ -2,8 +2,8 @@
 
 - Updated: 2026-12-17
 - Branch: dev（完整 7 页）；工厂分支 `Factory-DIP` / `Factory-Manual`
-- Commits: dev `e7ca86c`、Factory-Manual `c03590a`、Factory-DIP `07a97e3`（均已推送）
-- Session focus: 报文 CSV 导出与报文页同口径（hex/bin/解析值）
+- Commits: dev `7858e7b` + `209a9f6`、Factory-Manual `a809913`、Factory-DIP `1fa183a` + `2728be3`（均已推送）
+- Session focus: DBC 261217 同步与 SOC USB 检查（完整版/DIP）
 
 ## Current Objective
 
@@ -11,6 +11,8 @@
 
 ## Completed
 
+- 三版本 DBC 同步为 MCU 261217 版本（`SocTXStatus2` 新增 `USB : 27|1@1+`）；其余差异仅为属性重排与 `VFrameFormat` 1624 2→0 元数据，无其他信号/报文变更。
+- USB 检查仅完整版 `dev` 与 `Factory-DIP`：`config/signals.json` 增加 USB 描述与 status（0=异常/1=正常），IO 页 SOC 状态组增加 USB，仿真器发 `USB=1`；`Factory-Manual` 仅更新 DBC，不检查也不显示 USB。
 - 三版本 DBC 统一为 MCU 261214 版本：移除 CAN1TEST~4，新增 `SocTXStatus4.SN`（64 位）、`SocTXStatus2.Pps/SwiQE/Hdmi`。
 - `config/signals.json` 增加 Pps/SwiQE/Hdmi 描述与 status（0=异常/1=正常），三路纳入自动判定；SN 只加描述，不参与判定。
 - `ui/panel_io.py` Row3 Col1 新增「SOC 状态」组与 SN 十进制显示（`str(raw)`）。
@@ -28,7 +30,9 @@
 ## Verification
 
 - `tests/test_report.py` → TEST PASS（三分支）。
-- `tests/smoke_ui.py` → SMOKE TEST PASS，verdict PASS 144 项。
+- `tests/smoke_ui.py` → SMOKE TEST PASS，dev/DIP verdict PASS 145 项（含 USB）；Manual 无 USB 判定（144 项）。
+- `tests/test_verdict.py` → TEST PASS（dev/DIP 含 USB 0 异常、1 正常用例）；`Factory-Manual` 验证 USB 不在 status/decoder.statuses。
+- `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`、`USB=异常`）。
 - `tests/mes_ui_check.py` → MES UI CHECK PASS（dev / Factory-Manual）。
 - `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`，McuCanStatus 含 `CAN1_Status=正常`，选中行详情面板通过；导出 CSV 列/data_hex/data_bin/parsed 与页面一致；`default_export_name` 输出 `dvtest_20261217_114530`）。
 - 两工厂分支：`EXPORT PARSE CHECK PASS`（导出 CSV 含 `Hdmi=3(正常)`、`SN=1421226032435`、大写 hex/bin）+ Windows `smoke_ui.py` → SMOKE TEST PASS。
@@ -52,5 +56,5 @@
 
 ## Exact Next Actions
 
-1. 现场分别运行三个包，核对 IO 页 PPS/SwiQE/HDMI 与 SN 显示。
+1. 现场分别运行三个包，核对 IO 页 PPS/SwiQE/HDMI/USB 与 SN 显示（USB 仅完整版/DIP）。
 2. 用真实 MES 验证 DIP/手动工序的 04/05 报文。

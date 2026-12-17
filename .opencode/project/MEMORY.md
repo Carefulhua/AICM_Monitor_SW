@@ -21,8 +21,9 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 - 空载电压判定（2026-11）：`AD1`/`AD2`/`IGN`/`TBOX_WP` **<1V PASS**（上界开区间），`CAN0_INH` **17~21V PASS**；这 5 路 `ignore_status=true`，忽略固件从未赋值的状态位。限值定义在 `tools/gen_limits.py` 的 `MANUAL_LIMITS`/`EXCLUSIVE_UPPER`/`IGNORE_STATUS`。
 - 温度 9 路限值（2026-11-04 起）：**0~85℃**。
 - 自动判定（2026-11-04）：`data/verdict.py` 汇总 29 路限值 + 全部健康状态位 + DUT 16 条报文；全 PASS 才 PASS。`ui/panel_verdict.py` 是「判定」页签（置顶），每 1 秒自动刷新、无按钮，明细原地更新以保留滚动/展开状态。排除 0x680 测试开关、`ignore_status` 状态位、`CAN1~4TEST`、Vector 占位报文。`json_msg_missing` 语义为 0=正常。
-- 以太网判定范围（2026-11-05）：自动判定只判 `eth0_1`/`eth0_7`/`eth0_8`/`eth1_1`；`eth0_2~6`、`eth0_9` 标 `verdict_skip`，IO 面板仍显示但不参与判定。当前总检查项 144。
+- 以太网判定范围（2026-11-05）：自动判定只判 `eth0_1`/`eth0_7`/`eth0_8`/`eth1_1`；`eth0_2~6`、`eth0_9` 标 `verdict_skip`，IO 面板仍显示但不参与判定。当前总检查项：dev/DIP 145，Manual 144（USB 仅 dev/DIP）。
 - MCU 261214 DBC（2026-12-14）：移除 CAN1TEST~4，新增 `SocTXStatus4.SN`（64 位）与 `SocTXStatus2.Pps/SwiQE/Hdmi`（0=异常/1=正常）；三路纳入自动判定，SN 仅在 IO 页以十进制展示；仿真器补发这些信号。DBC 以仓库 `dbc/DVtest.dbc` 为准（2026-12-15 最新 `Hdmi` 为 `44|4@1+`），判定仍按 >=1 正常。
+- MCU 261217 DBC（2026-12-17）：`SocTXStatus2` 新增 `USB : 27|1@1+`（MCU Data[3] bit3），其余为属性重排与 `VFrameFormat` 1624 2→0 元数据。USB 0=异常/1=正常，仅 dev 与 Factory-DIP 纳入判定、IO 页 SOC 状态组与仿真器 `USB=1`；Factory-Manual 仅同步 DBC，不检查 USB。
 - 报文页解析（2026-12-15，仅 dev）：`ui/panel_log.py` 对 `SocTXStatus*` 及所有无 conversion 通道的报文（`McuCanStatus` 等）逐信号显示解码值，状态位显示正常/异常、非 0/1 原始值显示 `raw(文本)`，SN 十进制；有 conversion 的报文保留数值摘要；表格下方「选中行完整解析值」面板显示完整解析值。
 - 报文 CSV 导出（2026-12-17，三版本）：`*_frames.csv` 列为 `timestamp/frame_id/msg_name/data_hex(大写)/data_bin/parsed`，与报文页共用 `data/frame_format.py:summarize_frame()`；`MainWindow.on_export()` 传 decoder 回调给 `DataStorage.export_csv()`；工厂版虽无报文页，导出同样带 hex/bin/解析值。CSV 统一 `encoding="utf-8-sig"`（BOM），避免 Windows Excel 打开中文乱码；导出对话框默认基础文件名带本地日期时间 `dvtest_YYYYMMDD_HHMMSS`（实际生成 `..._signals.csv`/`..._frames.csv`）。
 - 曲线长时监控（2026-12-14，仅 dev）：`curve_buckets` 分钟桶（min/max/avg/n）持久化 SQLite，保留 96h；面板画 avg + min/max 包络、超限标红、每通道高/低/超限统计、全部/24h/6h/1h、滚轮/拖动、绝对时间轴、悬停分钟值；重启加载；清空时清曲线。 曲线页仅保留温度（板温/SOC温度），CPU 负载不画曲线（2026-12-15）。
