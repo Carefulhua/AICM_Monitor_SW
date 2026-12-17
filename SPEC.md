@@ -143,7 +143,7 @@ ui/
 - **数据源切换**: 主界面「数据源」下拉选「ZLG CAN 硬件」；无 DLL/设备时自动回退仿真。
 - **故障演示**: 仿真器每 30s 的第 12~15s 注入故障（IGN 电压异常、Cam3 链路断、HSD P23.2、LSD P32.5、BTS3410_LSD2_EC=3），LED 变红、异常计数上升。
 - **启动测试**: 点「启动测试」开始接收，并自动按 1s 周期下发 0x680（DV 开关 + HSD 使能）；点「停止」停止接收并下发全 0 复位。独立「测试模式」按钮已移除。
-- **记录/导出**: 「记录」开关控制落库；「导出CSV」输出 `*_signals.csv`（解码通道）与 `*_frames.csv`（报文：`timestamp, frame_id, msg_name, data_hex, data_bin, parsed`）；hex/bin/解析值与报文页同口径（共用 `data/frame_format.py`）；CSV 均为 UTF-8 带 BOM（`utf-8-sig`），Windows Excel 直接打开中文不乱码。
+- **记录/导出**: 「记录」开关控制落库；「导出CSV」输出 `*_signals.csv`（解码通道）与 `*_frames.csv`（报文：`timestamp, frame_id, msg_name, data_hex, data_bin, parsed`）；hex/bin/解析值与报文页同口径（共用 `data/frame_format.py`）；CSV 均为 UTF-8 带 BOM（`utf-8-sig`），Windows Excel 直接打开中文不乱码；导出对话框默认基础文件名 `dvtest_YYYYMMDD_HHMMSS`（本地时间），如 `dvtest_20261217_114530_frames.csv`。
 
 ## 5.1 硬件物理通讯
 

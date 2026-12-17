@@ -117,3 +117,4 @@
 - `*_frames.csv` 增加 `data_bin`、`parsed` 列（`data_hex` 大写），与完整版报文页同口径；解析逻辑统一在 `data/frame_format.py:summarize_frame()`，工厂版无报文页但导出同样带解析值。
 - `MainWindow.on_export()` 将 `summarize_frame(self.decoder, ...)` 传给 `DataStorage.export_csv()`；导出的仍是 SQLite 中按时间范围裁剪后的全部帧。
 - CSV 统一用 `utf-8-sig`（UTF-8 带 BOM）写入（`CSV_ENCODING`），`*_frames.csv` 与 `*_signals.csv` 均带 BOM，Windows Excel 双击打开中文解析值不再乱码。
+- 导出 CSV 对话框默认基础文件名带本地日期时间 `dvtest_YYYYMMDD_HHMMSS`，实际生成 `dvtest_YYYYMMDD_HHMMSS_signals.csv` / `..._frames.csv`；用户手改文件名时按输入名导出。
