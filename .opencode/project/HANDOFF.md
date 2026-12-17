@@ -1,9 +1,9 @@
 # Project Handoff
 
-- Updated: 2026-12-15
+- Updated: 2026-12-17
 - Branch: dev（完整 7 页）；工厂分支 `Factory-DIP` / `Factory-Manual`
-- Commits: dev `a63eefc`（DBC `41b292c`）、Factory-Manual `9e17e7a`、Factory-DIP `6ca7a73`（均已推送）
-- Session focus: 报文页显示 SocTXStatus 解析值；DBC 以仓库最新为准（Hdmi 4 bit）
+- Commits: dev `e12c038`、Factory-Manual `acb4bd5`、Factory-DIP `79a618b`（均已推送）
+- Session focus: 报文 CSV 导出与报文页同口径（hex/bin/解析值）
 
 ## Current Objective
 
@@ -20,6 +20,7 @@
 - 报文页「解析值」列对 `SocTXStatus*` 及所有无 conversion 通道报文（`McuCanStatus`、`McuLSDStatus`、`Mcu_USV_Status`、`DVtest_Switch`、`HSD_PORT_Status` 等）逐信号解码展示：状态位显示正常/异常，非 0/1 显示 `raw(文本)`（如 `Hdmi=3(正常)`），`SN` 显示十进制；有 conversion 的报文保留数值通道摘要。
 - 报文页表格下方新增「选中行完整解析值」只读面板，选中行显示时间/ID/报文、数据(hex) 与完整解析值，解决长解析值被单行省略的问题。
 - DBC 以仓库最新 `dbc/DVtest.dbc` 为准（`Hdmi : 44|4@1+`），三版本 DBC 已同步。
+- 导出报文 CSV：`*_frames.csv` 增 `data_bin`、`parsed` 列（`data_hex` 大写），hex/bin/解析值与报文页共用 `data/frame_format.py:summarize_frame()`；`MainWindow.on_export()` 传 decoder 回调，三版本导出均带解析值。
 - `can_monitor.spec` 打包时排除 `~$` Office 临时锁文件。
 
 ## Verification
@@ -27,7 +28,8 @@
 - `tests/test_report.py` → TEST PASS（三分支）。
 - `tests/smoke_ui.py` → SMOKE TEST PASS，verdict PASS 144 项。
 - `tests/mes_ui_check.py` → MES UI CHECK PASS（dev / Factory-Manual）。
-- `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`，McuCanStatus 含 `CAN1_Status=正常`，选中行详情面板通过）。
+- `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`，McuCanStatus 含 `CAN1_Status=正常`，选中行详情面板通过；导出 CSV 列/data_hex/data_bin/parsed 与页面一致）。
+- 两工厂分支：`EXPORT PARSE CHECK PASS`（导出 CSV 含 `Hdmi=3(正常)`、`SN=1421226032435`、大写 hex/bin）+ Windows `smoke_ui.py` → SMOKE TEST PASS。
 - `tests/test_verdict.py` / `tests/test_report.py` / `tests/test_curve_buckets.py` → TEST PASS。
 - 三个发布包：420 / 420 / 567 文件；DBC 均为 `Hdmi : 44|4@1+`；完整版 `ui.panel_log` 含 `SocTXStatus`/`SN=` 解析、`_update_detail` 与 `detail` 面板。
 - 三个发布包内：signals 含 Pps/SwiQE/Hdmi/SN；SN 未进 status；DBC 含 SocTXStatus4；无 `~$` 锁文件；panel_io 含 `soc_grp`/`sn_label`；process/variant 正确。
