@@ -57,3 +57,4 @@ python3 tools/gen_limits.py                                      # 从固件 DV_
 - MES 04 分隔符：字段间 `;`、检测项内 `,`（曾两次弄错，详见 docs/decisions.md）。
 
 Source: docs/decisions.md + git history; MES 自动上传部分 verified 2026-12-03.
+- CSV 导出（2026-12-17）：`*_frames.csv` 含 hex/bin/解析值，UTF-8 带 BOM（`utf-8-sig`）写入，Excel 打开中文不乱码。
