@@ -92,7 +92,7 @@ MES 04 上传口径：白名单 26 路继续上传原始数值；其余自动判
 | 电压/温度 | `config/limits.json` 全部 29 路 | `Limits.judge()` 非红灯（黄灯按合格） |
 | 状态位 | `signals.json` 全部健康状态位（以太网仅 `eth0_1/0_7/0_8/1_1`） | 已收到且等于 `normal`；未收到算 FAIL；未接 HSD 通道开路及其引起的测试状态 6/8 按 `unconnected`/`excused_by` 放行 |
 
-`SocTXStatus2` 新增的 `Pps`/`SwiQE` 按健康位纳入判定（0=异常、1=正常）；`Hdmi` 以仓库最新 `dbc/DVtest.dbc` 为准（`44|4@1+`），按原始值 `>=1` 判正常（0 异常）；`SocTXStatus4.SN`（64 位）仅在 IO 页以十进制展示，不参与判定。
+`SocTXStatus2` 新增的 `Pps`/`SwiQE` 按健康位纳入判定（0=异常、1=正常）；`Hdmi` 以仓库最新 `dbc/DVtest.dbc` 为准（`44|4@1+`），按原始值 `>=1` 判正常（0 异常）；`USB`（bit27，DBC 261217 新增）按健康位纳入判定（0=异常、1=正常），**仅完整版 `dev` 与 `Factory-DIP` 启用，`Factory-Manual` 手动测试版不检查 USB**；`SocTXStatus4.SN`（64 位）仅在 IO 页以十进制展示，不参与判定。
 | 报文接收 | DUT 上报的 16 条报文（排除 `CAN1~4TEST`、`DVtest_Switch`、Vector 占位） | 已收到且未超时（默认 3×100ms）；未收到算 FAIL |
 
 不参与判定的项：0x680 回读的 10 个测试开关（操作状态，不是健康状态）、固件未赋值的 5 个电压状态位（`ignore_status`，由窗口判定替代）、以太网暂未实现的 6 路（`eth0_2~eth0_6/eth0_9`，`verdict_skip`，IO 面板仍显示）。`HSD1~7` 电流、CPU 负载、错误计数只显示，当前没有合格窗口，不计入自动判定。未接 HSD 通道的开路不排除检查，而是带“已放行”说明计为 PASS。

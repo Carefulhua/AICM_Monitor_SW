@@ -46,6 +46,7 @@ def main():
     assert "Pps=异常" in status2, status2
     assert "SwiQE=正常" in status2, status2
     assert "Hdmi=3(正常)" in status2, status2
+    assert "USB=异常" in status2, status2
     status4 = summary_for("SocTXStatus4")
     assert "SN=1421226032435" in status4, status4
     mcu_can = summary_for("McuCanStatus")

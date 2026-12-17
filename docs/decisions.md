@@ -110,3 +110,7 @@
 - 导出仍按「导出CSV」选择的全部/最近 N 秒范围（先裁剪 SQLite），由 `MainWindow.on_export()` 将 `LogPanel.summarize_frame` 传给 `DataStorage.export_csv()`。
 - CSV 统一用 `utf-8-sig`（UTF-8 带 BOM）写入（`CSV_ENCODING`），`*_frames.csv` 与 `*_signals.csv` 均带 BOM，Windows Excel 双击打开中文解析值不再乱码。
 - 导出 CSV 对话框默认基础文件名带本地日期时间 `dvtest_YYYYMMDD_HHMMSS`，实际生成 `dvtest_YYYYMMDD_HHMMSS_signals.csv` / `..._frames.csv`；用户手改文件名时按输入名导出。
+
+## 2026-12-17 DBC 261217 与 SOC USB 检查
+- DBC 以仓库 `dbc/DVtest.dbc`（与 MCU 261217 发布一致）为准：`SocTXStatus2` 新增 `USB : 27|1@1+`（MCU 打包在 `Data[3]` bit3）；其余差异仅为属性块顺序调整与 `VFrameFormat` 元数据由 2 改为 0，无其他信号/报文变更。
+- `USB` 按健康位纳入自动判定：0=异常、1=正常；仅完整版 `dev` 与 `Factory-DIP` 启用（`config/signals.json` status + IO 页 SOC 状态组 + 仿真器 `USB=1`）；`Factory-Manual` 只同步 DBC，不加入 USB 检查与界面显示。

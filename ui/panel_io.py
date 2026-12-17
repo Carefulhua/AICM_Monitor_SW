@@ -203,8 +203,9 @@ class IOPanel(QWidget):
         soc_lay.setContentsMargins(0, 0, 0, 0)
         soc_lay.setSpacing(6)
 
-        self.soc_grp = StatusGroup("SOC 状态", cols=3)
-        for sig, label in (("Pps", "PPS"), ("SwiQE", "SwiQE"), ("Hdmi", "HDMI")):
+        self.soc_grp = StatusGroup("SOC 状态", cols=4)
+        for sig, label in (("Pps", "PPS"), ("SwiQE", "SwiQE"), ("Hdmi", "HDMI"),
+                           ("USB", "USB")):
             self.soc_grp.add_cell(sig, label)
         soc_lay.addWidget(self.soc_grp)
 
@@ -242,7 +243,7 @@ class IOPanel(QWidget):
             (self.i2c_grp, [f"I2cDes{i}" for i in range(I2C_DES_COUNT)]
                            + [f"I2cSer{i}" for i in range(I2C_SER_COUNT)]),
             (self.eth_grp, ETH_SIGS),
-            (self.soc_grp, ["Pps", "SwiQE", "Hdmi"]),
+            (self.soc_grp, ["Pps", "SwiQE", "Hdmi", "USB"]),
         ]:
             for sig in keys:
                 raw = self.model.raw_of(sig)
