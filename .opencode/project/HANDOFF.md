@@ -2,7 +2,7 @@
 
 - Updated: 2026-12-17
 - Branch: dev（完整 7 页）；工厂分支 `Factory-DIP` / `Factory-Manual`
-- Commits: dev `e12c038`、Factory-Manual `acb4bd5`、Factory-DIP `79a618b`（均已推送）
+- Commits: dev `e7ca86c`、Factory-Manual `c03590a`、Factory-DIP `07a97e3`（均已推送）
 - Session focus: 报文 CSV 导出与报文页同口径（hex/bin/解析值）
 
 ## Current Objective
@@ -22,6 +22,7 @@
 - DBC 以仓库最新 `dbc/DVtest.dbc` 为准（`Hdmi : 44|4@1+`），三版本 DBC 已同步。
 - 导出报文 CSV：`*_frames.csv` 增 `data_bin`、`parsed` 列（`data_hex` 大写），hex/bin/解析值与报文页共用 `data/frame_format.py:summarize_frame()`；`MainWindow.on_export()` 传 decoder 回调，三版本导出均带解析值。
 - CSV 写入统一 `utf-8-sig`（带 BOM），修复 Windows Excel 打开导出文件中文解析值乱码；`tests/test_logpanel.py` 校验 BOM 并用 `utf-8-sig` 读取。
+- 导出 CSV 默认基础文件名带本地日期时间 `dvtest_YYYYMMDD_HHMMSS`（`default_export_name()`），生成 `dvtest_YYYYMMDD_HHMMSS_signals.csv` / `_frames.csv`；用户手改文件名时按输入名导出；三分支一致。
 - `can_monitor.spec` 打包时排除 `~$` Office 临时锁文件。
 
 ## Verification
@@ -29,7 +30,7 @@
 - `tests/test_report.py` → TEST PASS（三分支）。
 - `tests/smoke_ui.py` → SMOKE TEST PASS，verdict PASS 144 项。
 - `tests/mes_ui_check.py` → MES UI CHECK PASS（dev / Factory-Manual）。
-- `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`，McuCanStatus 含 `CAN1_Status=正常`，选中行详情面板通过；导出 CSV 列/data_hex/data_bin/parsed 与页面一致）。
+- `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`，McuCanStatus 含 `CAN1_Status=正常`，选中行详情面板通过；导出 CSV 列/data_hex/data_bin/parsed 与页面一致；`default_export_name` 输出 `dvtest_20261217_114530`）。
 - 两工厂分支：`EXPORT PARSE CHECK PASS`（导出 CSV 含 `Hdmi=3(正常)`、`SN=1421226032435`、大写 hex/bin）+ Windows `smoke_ui.py` → SMOKE TEST PASS。
 - `tests/test_verdict.py` / `tests/test_report.py` / `tests/test_curve_buckets.py` → TEST PASS。
 - 三个发布包：420 / 420 / 567 文件；DBC 均为 `Hdmi : 44|4@1+`；完整版 `ui.panel_log` 含 `SocTXStatus`/`SN=` 解析、`_update_detail` 与 `detail` 面板。
