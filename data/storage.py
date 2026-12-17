@@ -8,6 +8,9 @@ from __future__ import annotations
 import csv
 import sqlite3
 from pathlib import Path
+from typing import Callable
+
+from data.frame_format import data_bin, data_hex
 
 
 class DataStorage:
@@ -53,16 +56,38 @@ class DataStorage:
             self._batch_samples.clear()
         self.conn.commit()
 
-    def export_csv(self, base_path: str | Path) -> bool:
+    def export_csv(self, base_path: str | Path,
+                   frame_summarizer: Callable[[int, bytes], str] | None = None) -> bool:
         self.flush()
         base = str(base_path)
         if base.lower().endswith(".csv"):
             base = base[:-4]
         ok = self._export("samples", f"{base}_signals.csv",
                           ["timestamp", "channel", "value", "unit"])
-        ok &= self._export("frames", f"{base}_frames.csv",
-                           ["timestamp", "frame_id", "msg_name", "data_hex"])
+        ok &= self._export_frames(f"{base}_frames.csv", frame_summarizer)
         return ok
+
+    def _export_frames(self, path: str,
+                       frame_summarizer: Callable[[int, bytes], str] | None) -> bool:
+        """导出报文：列与报文页一致（hex/bin/解析值），解析值由调用方统一口径生成。"""
+        try:
+            rows = self.conn.execute(
+                "SELECT timestamp, frame_id, msg_name, data_hex FROM frames").fetchall()
+            with open(path, "w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["timestamp", "frame_id", "msg_name",
+                            "data_hex", "data_bin", "parsed"])
+                for ts, frame_id, msg_name, raw_hex in rows:
+                    try:
+                        data = bytes.fromhex(raw_hex or "")
+                    except ValueError:
+                        data = b""
+                    parsed = frame_summarizer(frame_id, data) if frame_summarizer else ""
+                    w.writerow([ts, frame_id, msg_name,
+                                data_hex(data), data_bin(data), parsed])
+            return True
+        except OSError:
+            return False
 
     def _export(self, table: str, path: str, cols: list[str]) -> bool:
         try:

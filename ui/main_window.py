@@ -17,6 +17,7 @@ from PyQt5.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox,
 from can_driver.simulator import DVTestSimulator
 from can_driver.zlg_can import ADAPTERS, AUTO_DEVICES, ZLGCANDevice, make_adapter, is_pcan_device
 from data.decoder import Decoder
+from data.frame_format import summarize_frame
 from data.limits import LED_RED, Limits
 from data.model import BusModel
 from data.storage import DataStorage
@@ -408,7 +409,8 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getSaveFileName(
             self, "导出CSV", "dvtest", "CSV Files (*.csv)")
         if path:
-            self.storage.export_csv(path)
+            self.storage.export_csv(
+                path, frame_summarizer=lambda fid, data: summarize_frame(self.decoder, fid, data))
             QMessageBox.information(self, "导出完成",
                                     f"已导出:\n{path}_signals.csv\n{path}_frames.csv")
 

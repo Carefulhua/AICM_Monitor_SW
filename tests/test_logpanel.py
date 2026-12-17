@@ -1,12 +1,13 @@
 import os
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-import sys, json
+import csv, sys, json, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from PyQt5.QtWidgets import QApplication
 from data.decoder import Decoder
 from data.model import BusModel
+from data.storage import DataStorage
 from can_driver.zlg_can import CANFrame
 from ui.panel_log import LogPanel
 
@@ -56,6 +57,32 @@ def main():
     print(f"[OK] SocTXStatus4 解析值: {status4}")
     print(f"[OK] McuCanStatus 解析值: {mcu_can}")
     print("[OK] 选中行完整解析值面板")
+
+    # 导出报文 CSV：列与报文页一致（hex/bin/解析值），解析值同口径
+    with tempfile.TemporaryDirectory() as td:
+        storage = DataStorage(Path(td) / "test.db")
+        for f in frames:
+            msg = decoder.db.get_message(f.can_id)
+            storage.add_frame(f.timestamp, f.can_id, msg.name if msg else "", f.data)
+        base = Path(td) / "export"
+        assert storage.export_csv(base, frame_summarizer=panel.summarize_frame)
+        storage.close()
+        with open(f"{base}_frames.csv", encoding="utf-8", newline="") as fh:
+            rows_csv = list(csv.DictReader(fh))
+        assert rows_csv, "frames csv should not be empty"
+        assert set(rows_csv[0]) == {
+            "timestamp", "frame_id", "msg_name", "data_hex", "data_bin", "parsed"}
+        csv_by_msg = {r["msg_name"]: r for r in rows_csv}
+        assert csv_by_msg["SocTXStatus2"]["parsed"] == status2
+        assert csv_by_msg["SocTXStatus4"]["parsed"] == status4
+        assert csv_by_msg["McuCanStatus"]["parsed"] == mcu_can
+        for name in ("SocTXStatus2", "SocTXStatus4", "McuCanStatus"):
+            r = row_for(name)
+            assert csv_by_msg[name]["data_hex"] == panel.table.item(r, 3).text()
+            assert csv_by_msg[name]["data_bin"] == panel.table.item(r, 4).text()
+            assert csv_by_msg[name]["parsed"] == panel.table.item(r, 5).text()
+        print("[OK] 导出报文CSV列/数据/解析值与报文页一致")
+
     print(f"[OK] 渲染 {rows} 行, 首行 时间={panel.table.item(0,0).text()} ID={panel.table.item(0,1).text()}")
     print("LOG PANEL RENDER PASS")
 

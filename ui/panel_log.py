@@ -10,6 +10,7 @@ from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QHBoxLayout,
 
 from typing import TYPE_CHECKING
 
+from data.frame_format import data_bin, data_hex, summarize_frame
 from data.model import BusModel
 from ui.widgets import BLUE, RED, TEXT_DIM, YELLOW
 
@@ -158,9 +159,6 @@ class LogPanel(QWidget):
         self.copy_btn.clicked.connect(self.table.copy_all)
         self.clear_btn.clicked.connect(self.clear_rows)
         self._rows = 0
-        self._ch_by_msg: dict[str, list] = {}
-        for ch in self.model.decoder.channels.values():
-            self._ch_by_msg.setdefault(ch.msg, []).append(ch)
 
     def add_frames(self, frames: list["CANFrame"]):
         """批量渲染一 tick 的报文：一次 setRowCount 裁剪/扩容 + 逐行 setItem +
@@ -181,13 +179,13 @@ class LogPanel(QWidget):
             ts = f.timestamp
             msg = self.model.decoder.db.get_message(frame_id)
             name = msg.name if msg else "?"
-            summary = self._summarize(frame_id, msg, data)
+            summary = self.summarize_frame(frame_id, data)
             items = [
                 f"{ts - int(ts):.3f}",
                 f"0x{frame_id:X}",
                 name,
-                data.hex().upper(),
-                " ".join(f"{b:08b}" for b in data),
+                data_hex(data),
+                data_bin(data),
                 summary,
             ]
             timed_out = bool(self.model.messages.get(frame_id)
@@ -205,42 +203,8 @@ class LogPanel(QWidget):
             self._rows += 1
         self.table.scrollToBottom()
 
-    def _summarize(self, frame_id: int, msg, data: bytes):
-        if msg is None:
-            return ""
-        # SocTXStatus 系列与无 conversion 数值通道的报文：逐信号展示 DBC 解码值
-        if (msg.name.startswith("SocTXStatus")
-                or not self._ch_by_msg.get(msg.name)):
-            decoded = self.model.decoder.decode(frame_id, data)
-            if decoded:
-                parts = []
-                for name, sig in decoded["signals"].items():
-                    if name == "SN":
-                        parts.append(f"SN={sig.raw}")
-                    elif name in self.model.decoder.statuses:
-                        text = self.model.decoder.status_text(name, sig.raw)
-                        if sig.raw in (0, 1):
-                            parts.append(f"{name}={text}")
-                        else:
-                            parts.append(f"{name}={sig.raw}({text})")
-                    else:
-                        value = round(sig.phys, 2)
-                        if value == int(value):
-                            value = int(value)
-                        parts.append(f"{name}={value}{msg.signals[name].unit}")
-                return "  ".join(parts)
-        parts = []
-        raw_map = self.model.msg_raw.get(frame_id, {})
-        for ch in self._ch_by_msg.get(msg.name, ()):
-            int_raw = raw_map.get(ch.int_sig)
-            frac_raw = raw_map.get(ch.frac_sig)
-            if int_raw is not None and frac_raw is not None:
-                if ch.int_sig == ch.frac_sig:
-                    value = round(int_raw, 2)
-                else:
-                    value = round(int_raw + frac_raw / ch.frac_div, 2)
-                parts.append(f"{ch.name}={value:.2f}{ch.unit}")
-        return "  ".join(parts)
+    def summarize_frame(self, frame_id: int, data: bytes) -> str:
+        return summarize_frame(self.model.decoder, frame_id, data)
 
     def _update_detail(self):
         """选中行时在下方显示完整报文名、十六进制数据与解析值。"""
