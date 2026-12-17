@@ -42,6 +42,12 @@ MAX_LOG_PER_TICK = 200
 LOG_RENDER_DIV = 5  # 报文日志渲染降频: 每 5 个刷新周期(100ms)渲染一次 = 500ms
 
 
+def default_export_name(now: float | None = None) -> str:
+    """导出 CSV 的默认基础文件名：dvtest_YYYYMMDD_HHMMSS。"""
+    stamp = time.time() if now is None else now
+    return time.strftime("dvtest_%Y%m%d_%H%M%S", time.localtime(stamp))
+
+
 def _style_btn(btn: QPushButton, color: str):
     btn.setMinimumSize(110, 34)
     btn.setStyleSheet(
@@ -406,8 +412,9 @@ class MainWindow(QMainWindow):
             cutoff = time.time() - seconds
             self.storage.flush()
             self.storage.trim_before(cutoff)
+        default_name = default_export_name()
         path, _ = QFileDialog.getSaveFileName(
-            self, "导出CSV", "dvtest", "CSV Files (*.csv)")
+            self, "导出CSV", default_name, "CSV Files (*.csv)")
         if path:
             self.storage.export_csv(
                 path, frame_summarizer=lambda fid, data: summarize_frame(self.decoder, fid, data))

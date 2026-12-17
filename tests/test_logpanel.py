@@ -1,6 +1,6 @@
 import os
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-import csv, sys, json, tempfile
+import csv, sys, json, tempfile, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -10,6 +10,7 @@ from data.model import BusModel
 from data.storage import DataStorage
 from can_driver.zlg_can import CANFrame
 from ui.panel_log import LogPanel
+from ui.main_window import default_export_name
 
 def main():
     cfg = json.load(open(ROOT/"config/app.json"))
@@ -85,6 +86,11 @@ def main():
             assert csv_by_msg[name]["data_bin"] == panel.table.item(r, 4).text()
             assert csv_by_msg[name]["parsed"] == panel.table.item(r, 5).text()
         print("[OK] 导出报文CSV列/数据/解析值与报文页一致")
+
+    stamp = time.mktime((2026, 12, 17, 11, 45, 30, 0, 0, -1))
+    name = default_export_name(stamp)
+    assert name == "dvtest_20261217_114530", name
+    print(f"[OK] 导出默认文件名带日期时间: {name}_signals.csv / {name}_frames.csv")
 
     print(f"[OK] 渲染 {rows} 行, 首行 时间={panel.table.item(0,0).text()} ID={panel.table.item(0,1).text()}")
     print("LOG PANEL RENDER PASS")
