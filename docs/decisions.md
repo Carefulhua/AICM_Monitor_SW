@@ -112,3 +112,7 @@
 - `Hdmi` 状态位按原始值 `>=1` 判正常，只有 0 异常；不再按 `raw == 1` 严格比较。
 - `data/decoder.py` 的 `StatusDef` 新增通用 `normal_min` 字段，`is_status_normal`/`status_text` 优先按 `raw >= normal_min` 判定；未配置时仍走 `normal_values`/`normal`。
 - IO 页 HDMI 文本同步：`>=1` 显示“正常”，0 显示“异常”。
+
+## 2026-12-17 报文CSV导出增加hex/bin/解析值
+- `*_frames.csv` 增加 `data_bin`、`parsed` 列（`data_hex` 大写），与完整版报文页同口径；解析逻辑统一在 `data/frame_format.py:summarize_frame()`，工厂版无报文页但导出同样带解析值。
+- `MainWindow.on_export()` 将 `summarize_frame(self.decoder, ...)` 传给 `DataStorage.export_csv()`；导出的仍是 SQLite 中按时间范围裁剪后的全部帧。
