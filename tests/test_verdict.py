@@ -102,6 +102,15 @@ def main():
     assert decoder.status_text("HSD_Status_P230", 3) == "开路"
     assert decoder.status_text("HSD_Status_P230", 2) == "过载"
 
+    # USB：0=异常、1=正常，纳入自动判定
+    assert "USB" in names
+    assert not decoder.is_status_normal("USB", 0)
+    assert decoder.is_status_normal("USB", 1)
+    model.raw["USB"] = 0
+    assert not collect_verdict(model, limits).ok
+    model.raw["USB"] = 1
+    assert collect_verdict(model, limits).ok
+
     # U1000/U1001 是诊断状态机状态而非健康位：启动/运行/换通道均正常，错误(8)异常
     for raw in (0, 1, 2):
         assert decoder.is_status_normal("U1000_Test_Status", raw), raw
