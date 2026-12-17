@@ -12,6 +12,9 @@ from typing import Callable
 
 from data.frame_format import data_bin, data_hex
 
+# 带 BOM 的 UTF-8：Windows Excel 直接双击打开不会把中文解析值显示成乱码
+CSV_ENCODING = "utf-8-sig"
+
 
 class DataStorage:
     def __init__(self, db_path: str | Path = "data/dvtest.db"):
@@ -73,7 +76,7 @@ class DataStorage:
         try:
             rows = self.conn.execute(
                 "SELECT timestamp, frame_id, msg_name, data_hex FROM frames").fetchall()
-            with open(path, "w", newline="", encoding="utf-8") as f:
+            with open(path, "w", newline="", encoding=CSV_ENCODING) as f:
                 w = csv.writer(f)
                 w.writerow(["timestamp", "frame_id", "msg_name",
                             "data_hex", "data_bin", "parsed"])
@@ -92,7 +95,7 @@ class DataStorage:
     def _export(self, table: str, path: str, cols: list[str]) -> bool:
         try:
             rows = self.conn.execute(f"SELECT {', '.join(cols)} FROM {table}").fetchall()
-            with open(path, "w", newline="", encoding="utf-8") as f:
+            with open(path, "w", newline="", encoding=CSV_ENCODING) as f:
                 w = csv.writer(f)
                 w.writerow(cols)
                 w.writerows(rows)

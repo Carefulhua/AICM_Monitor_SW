@@ -21,6 +21,7 @@
 - 报文页表格下方新增「选中行完整解析值」只读面板，选中行显示时间/ID/报文、数据(hex) 与完整解析值，解决长解析值被单行省略的问题。
 - DBC 以仓库最新 `dbc/DVtest.dbc` 为准（`Hdmi : 44|4@1+`），三版本 DBC 已同步。
 - 导出报文 CSV：`*_frames.csv` 增 `data_bin`、`parsed` 列（`data_hex` 大写），hex/bin/解析值与报文页共用 `data/frame_format.py:summarize_frame()`；`MainWindow.on_export()` 传 decoder 回调，三版本导出均带解析值。
+- CSV 写入统一 `utf-8-sig`（带 BOM），修复 Windows Excel 打开导出文件中文解析值乱码；`tests/test_logpanel.py` 校验 BOM 并用 `utf-8-sig` 读取。
 - `can_monitor.spec` 打包时排除 `~$` Office 临时锁文件。
 
 ## Verification

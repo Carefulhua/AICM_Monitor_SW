@@ -108,3 +108,4 @@
 - `*_frames.csv` 增加 `data_bin`、`parsed` 两列，连同 `data_hex`（大写）与报文页「数据(hex)/数据(bin)/解析值」一致；`timestamp/frame_id/msg_name` 保留。
 - 解析值与报文页共用 `data/frame_format.py:summarize_frame()`：对 `SocTXStatus*` 和无 conversion 报文逐信号展示（状态位正常/异常，非 0/1 为 `raw(文本)`，SN 十进制），对有 conversion 的报文按实际帧数据计算数值通道，不依赖当前最新帧缓存。
 - 导出仍按「导出CSV」选择的全部/最近 N 秒范围（先裁剪 SQLite），由 `MainWindow.on_export()` 将 `LogPanel.summarize_frame` 传给 `DataStorage.export_csv()`。
+- CSV 统一用 `utf-8-sig`（UTF-8 带 BOM）写入（`CSV_ENCODING`），`*_frames.csv` 与 `*_signals.csv` 均带 BOM，Windows Excel 双击打开中文解析值不再乱码。

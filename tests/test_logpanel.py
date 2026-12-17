@@ -67,7 +67,10 @@ def main():
         base = Path(td) / "export"
         assert storage.export_csv(base, frame_summarizer=panel.summarize_frame)
         storage.close()
-        with open(f"{base}_frames.csv", encoding="utf-8", newline="") as fh:
+        raw = Path(f"{base}_frames.csv").read_bytes()
+        assert raw.startswith(b"\xef\xbb\xbf"), "frames csv must be UTF-8 with BOM for Excel"
+        assert Path(f"{base}_signals.csv").read_bytes().startswith(b"\xef\xbb\xbf")
+        with open(f"{base}_frames.csv", encoding="utf-8-sig", newline="") as fh:
             rows_csv = list(csv.DictReader(fh))
         assert rows_csv, "frames csv should not be empty"
         assert set(rows_csv[0]) == {
