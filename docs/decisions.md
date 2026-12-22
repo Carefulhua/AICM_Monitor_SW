@@ -119,3 +119,6 @@
 - 「I2C 链路状态」组（`I2cDes0`～`I2cDes3`、`I2cSer0`～`I2cSer10`，共 15 路 LED）从「IO 状态」页移到「相机」页，位于 FPS 下方、辅助状态上方；`ui/panel_camera.py` 新增 `I2C_DES_COUNT`/`I2C_SER_COUNT`/`I2C_KEYS` 与 `CameraPanel.i2c_grp`，刷新仍用 `decoder.is_status_normal`（0=异常/1=正常）。
 - `ui/panel_io.py` 删除 `i2c_grp`、I2C 布局及刷新；其余 IO 状态组不变。
 - 仅界面位置调整，`config/signals.json` 中 I2C status 与自动判定逻辑不变，I2C 状态位仍参与判定和 MES 上报。
+
+## 2026-12-22 相机列标题备注 V 编号
+- 相机页状态矩阵列标题改为 `CamN (Vx)`：Cam0=V1、Cam1=V2、Cam2=V3、Cam3=V5、Cam4=V6、Cam5=V7、Cam6=V9、Cam7=V10、Cam8=V11、Cam9=V13、Cam10=V14；映射定义在 `ui/panel_camera.py:CAM_VERSION_LABELS`，仅显示用，不改变信号名/判定。
