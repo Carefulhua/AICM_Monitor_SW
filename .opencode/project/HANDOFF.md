@@ -2,7 +2,7 @@
 
 - Updated: 2026-12-22
 - Branch: dev（完整 7 页）；工厂分支 `Factory-DIP` / `Factory-Manual`
-- Commits: dev `4fb3717`、Factory-Manual `c31f03f`、Factory-DIP `8238812`（以太网标签备注；均已推送）
+- Commits: dev `2f927e3`、Factory-Manual `5952f6f`、Factory-DIP `2520a41`（总览电源分排；均已推送）
 - Session focus: I2C 迁移到相机页 + 相机/I2C Ser 标签备注 V 编号（三版本）
 
 ## Current Objective
@@ -11,6 +11,7 @@
 
 ## Completed
 
+- 总览页电源电压改为 4 列分排：主供电 `VBATT_P/VBATT_SOC_P/IGN/TBOX_WP`；MCU 域 `VCC_12V/VCC_3V3/VDD_1V25/CAN0_INH`；SOC 域 `DC17V/DC17VHV/DV12VGMSL/DC5V/DC5V0S/DC5VMV/DC3V3/DC3V3S/DC1V8S/SYS_VIN_SV`（4 列）；`AD1/AD2` 单独一行；`tests/check_overview_layout.py` 校验位置。
 - IO 页「以太网链路状态」标签增加端口/连接位置备注：`ETH0.1 (P1 / T1-1--1&2)` … `ETH0.9 (P9 / T1-2--5&6)`、`ETH0.7 (P7 / MCU)`、`ETH0.8 (P8 / SOC)`、`ETH1.1 (10G)`；映射在 `ETH_LABELS`，仅显示不改判定。
 - 相机页「I2C 链路状态」Serdes 标签增加 V 编号备注：`I2C0 Ser (V1)`、`I2C1 Ser (V2)`、`I2C2 Ser (V3)`、`I2C3 Ser (V5)`、`I2C4 Ser (V6)`、`I2C5 Ser (V7)`、`I2C6 Ser (V9)`、`I2C7 Ser (V10)`、`I2C8 Ser (V11)`、`I2C9 Ser (V13)`、`I2C10 Ser (V14)`；Des 标签保持 `I2C0~3 Des`。
 - 相机页状态矩阵列标题备注 V 编号（`Cam0 (V1)`、`Cam1 (V2)`、`Cam2 (V3)`、`Cam3 (V5)`、`Cam4 (V6)`、`Cam5 (V7)`、`Cam6 (V9)`、`Cam7 (V10)`、`Cam8 (V11)`、`Cam9 (V13)`、`Cam10 (V14)`）；映射在 `CAM_VERSION_LABELS`，仅显示，不改信号名/判定。
@@ -33,6 +34,7 @@
 
 ## Verification
 
+- `tests/check_overview_layout.py` → PASS（三分支，20 张电压卡按 VOLTAGE_ROWS 4 列摆放，AD1/AD2 独立行）。
 - `tests/check_io_labels.py` → PASS：dev/Factory-DIP 30 个 IO 标签、Factory-Manual 29 个；相机页 `i2c_grp` 含全部 15 路 key，IO 页无 `i2c_grp`；相机列标题 `CamN (Vx)` 映射全对；以太网 10 路标签备注逐项断言通过；I2C Ser 标签 `I2C0 Ser (V1)`…`I2C10 Ser (V14)` 与 Des 标签 `I2C0~3 Des` 断言通过；喂入 `SocTXStatus2` 后相机页 I2C LED 按 `is_status_normal` 刷新（正常绿/异常红）。
 - `tests/test_report.py` → TEST PASS（三分支）。
 - `tests/smoke_ui.py` → SMOKE TEST PASS，dev/DIP verdict PASS 145 项（含 USB）；Manual 无 USB 判定（144 项）。
@@ -42,7 +44,7 @@
 - `tests/test_logpanel.py` → LOG PANEL RENDER PASS（SocTXStatus2 含 `Hdmi=3(正常)`，SocTXStatus4 含 `SN=1421226032435`，McuCanStatus 含 `CAN1_Status=正常`，选中行详情面板通过；导出 CSV 列/data_hex/data_bin/parsed 与页面一致；`default_export_name` 输出 `dvtest_20261217_114530`）。
 - 两工厂分支：`EXPORT PARSE CHECK PASS`（导出 CSV 含 `Hdmi=3(正常)`、`SN=1421226032435`、大写 hex/bin）+ Windows `smoke_ui.py` → SMOKE TEST PASS。
 - `tests/test_verdict.py` / `tests/test_report.py` / `tests/test_curve_buckets.py` → TEST PASS。
-- 三个发布包（以太网标签备注已打包）：423 / 423 / 570 条目；DBC 均为 `Hdmi : 44|4@1+`；`ui.panel_camera` 含 `CAM_VERSION_LABELS`/`cam_headers`/`I2C_SER_VERSION_LABELS` 及 `I2C0~10 Ser (Vx)` 标签；完整版 `ui.panel_log` 含 `SocTXStatus`/`SN=` 解析、`_update_detail` 与 `detail` 面板。
+- 三个发布包（总览电压分排已打包）：423 / 423 / 570 条目；DBC 均为 `Hdmi : 44|4@1+`；`ui.panel_camera` 含 `CAM_VERSION_LABELS`/`cam_headers`/`I2C_SER_VERSION_LABELS` 及 `I2C0~10 Ser (Vx)` 标签；完整版 `ui.panel_log` 含 `SocTXStatus`/`SN=` 解析、`_update_detail` 与 `detail` 面板。
 - 三个发布包内：signals 含 Pps/SwiQE/Hdmi/SN；SN 未进 status；DBC 含 SocTXStatus4；无 `~$` 锁文件；panel_io 含 `soc_grp`/`sn_label`；process/variant 正确。
 
 ## Release Packages
