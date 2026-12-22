@@ -130,3 +130,7 @@
 
 ## 2026-12-22 相机列标题备注 V 编号
 - 相机页状态矩阵列标题改为 `CamN (Vx)`：Cam0=V1、Cam1=V2、Cam2=V3、Cam3=V5、Cam4=V6、Cam5=V7、Cam6=V9、Cam7=V10、Cam8=V11、Cam9=V13、Cam10=V14；映射定义在 `ui/panel_camera.py:CAM_VERSION_LABELS`，仅显示用，不改变信号名/判定。
+
+## 2026-12-22 I2C Ser 标签备注 V 编号
+- 相机页「I2C 链路状态」中 Serdes 链路标签增加相机 V 编号备注：`I2C0 Ser (V1)`、`I2C1 Ser (V2)`、`I2C2 Ser (V3)`、`I2C3 Ser (V5)`、`I2C4 Ser (V6)`、`I2C5 Ser (V7)`、`I2C6 Ser (V9)`、`I2C7 Ser (V10)`、`I2C8 Ser (V11)`、`I2C9 Ser (V13)`、`I2C10 Ser (V14)`；Des 标签保持不变（`I2C0~3 Des`）。
+- 复用 `CAM_VERSION_LABELS`（`I2C_SER_VERSION_LABELS`），仅显示用，不改变信号名/判定。
