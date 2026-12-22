@@ -11,6 +11,10 @@ from ui.widgets import CounterCard, Led, LedCell, StatusGroup
 
 CAM_COUNT = 11
 STATUS_KEYS = ["Linklock", "Videolock", "Crc"]
+# 相机通道对应的现场 V 编号（显示在相机列标题）
+CAM_VERSION_LABELS = (
+    "V1", "V2", "V3", "V5", "V6", "V7", "V9", "V10", "V11", "V13", "V14",
+)
 
 # I2C: DBC 只有 Des0-3 + Ser0-10（2026-12-22 从 IO 状态页迁入）
 I2C_DES_COUNT = 4
@@ -34,12 +38,16 @@ class CameraPanel(QWidget):
 
         # 状态矩阵: 列=Cam0-10, 行=Linklock/Videolock/Crc
         self.cam_leds: dict[str, Led] = {}
+        self.cam_headers: dict[str, QLabel] = {}
         matrix = QGridLayout()
         matrix.setSpacing(12)
         for row, key in enumerate(STATUS_KEYS):
             matrix.addWidget(QLabel(key), row + 1, 0)
         for i in range(CAM_COUNT):
-            matrix.addWidget(QLabel(f"Cam{i}"), 0, i + 1)
+            header = QLabel(f"Cam{i} ({CAM_VERSION_LABELS[i]})")
+            header.setAlignment(Qt.AlignCenter)
+            matrix.addWidget(header, 0, i + 1)
+            self.cam_headers[f"Cam{i}"] = header
         for i in range(CAM_COUNT):
             for row, key in enumerate(STATUS_KEYS):
                 sig = f"Cam{i}{key}"

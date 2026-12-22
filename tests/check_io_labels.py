@@ -34,6 +34,14 @@ def main():
     assert hasattr(camera, "i2c_grp"), "I2C group should be on Camera page"
     assert set(camera.i2c_grp._cells) == set(I2C_KEYS), (
         set(I2C_KEYS) - set(camera.i2c_grp._cells))
+    expected_cam_headers = {
+        "Cam0": "V1", "Cam1": "V2", "Cam2": "V3", "Cam3": "V5",
+        "Cam4": "V6", "Cam5": "V7", "Cam6": "V9", "Cam7": "V10",
+        "Cam8": "V11", "Cam9": "V13", "Cam10": "V14",
+    }
+    for cam, ver in expected_cam_headers.items():
+        assert camera.cam_headers[cam].text() == f"{cam} ({ver})", (
+            cam, camera.cam_headers[cam].text())
 
     # IO 页当前仍保留的状态组，标签应非空
     win.tabs.setCurrentIndex(3)  # IO 状态
