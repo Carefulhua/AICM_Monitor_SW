@@ -15,16 +15,16 @@ ETH0_SIGS = [f"eth0_{i}" for i in range(1, 10)]
 ETH_SIGS = ETH0_SIGS + ["eth1_1"]
 # 以太网链路显示备注：端口 / 连接位置
 ETH_LABELS = {
-    "eth0_1": "ETH0.1\nP1 / T1-1--1&2",
-    "eth0_2": "ETH0.2\nP2 / T1-1--5&6",
-    "eth0_3": "ETH0.3\nP3 / T1-2--1&2",
-    "eth0_4": "ETH0.4\nP4 / T1-2--7&8",
-    "eth0_5": "ETH0.5\nP5 / T1-1--3&4",
-    "eth0_6": "ETH0.6\nP6 / T1-1--7&8",
-    "eth0_7": "ETH0.7\nP7 / MCU",
-    "eth0_8": "ETH0.8\nP8 / SOC",
-    "eth0_9": "ETH0.9\nP9 / T1-2--5&6",
-    "eth1_1": "ETH1.1\n10G",
+    "eth0_1": "ETH0.1 (P1/T1-1--1&2)",
+    "eth0_2": "ETH0.2 (P2/T1-1--5&6)",
+    "eth0_3": "ETH0.3 (P3/T1-2--1&2)",
+    "eth0_4": "ETH0.4 (P4/T1-2--7&8)",
+    "eth0_5": "ETH0.5 (P5/T1-1--3&4)",
+    "eth0_6": "ETH0.6 (P6/T1-1--7&8)",
+    "eth0_7": "ETH0.7 (P7/MCU)",
+    "eth0_8": "ETH0.8 (P8/SOC)",
+    "eth0_9": "ETH0.9 (P9/T1-2--5&6)",
+    "eth1_1": "ETH1.1 (10G)",
 }
 
 
@@ -203,8 +203,9 @@ class IOPanel(QWidget):
         soc_lay.setContentsMargins(0, 0, 0, 0)
         soc_lay.setSpacing(6)
 
-        self.soc_grp = StatusGroup("SOC 状态", cols=3)
-        for sig, label in (("Pps", "PPS"), ("SwiQE", "SwiQE"), ("Hdmi", "HDMI")):
+        self.soc_grp = StatusGroup("SOC 状态", cols=4)
+        for sig, label in (("Pps", "PPS"), ("SwiQE", "SwiQE"), ("Hdmi", "HDMI"),
+                           ("USB", "USB")):
             self.soc_grp.add_cell(sig, label)
         soc_lay.addWidget(self.soc_grp)
         soc_lay.addStretch()
@@ -230,6 +231,7 @@ class IOPanel(QWidget):
         sn_lay.addStretch()
         self.sn_wrap = sn_wrap
         grid.addWidget(sn_wrap, 4, 0, 1, 2)
+
         # 两列等宽、内容靠上排，避免出现横向滚动条
         for col in range(2):
             grid.setColumnStretch(col, 1)
@@ -249,7 +251,7 @@ class IOPanel(QWidget):
             (self.ssd_grp, ["SsdRw"]),
             (self.can_grp, [f"CAN{i}_Status" for i in range(1, 5)]),
             (self.eth_grp, ETH_SIGS),
-            (self.soc_grp, ["Pps", "SwiQE", "Hdmi"]),
+            (self.soc_grp, ["Pps", "SwiQE", "Hdmi", "USB"]),
         ]:
             for sig in keys:
                 raw = self.model.raw_of(sig)
