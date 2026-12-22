@@ -144,3 +144,7 @@
 - 页面改为两列紧凑对齐：行 0 HSD | LSD；行 1 RS232/RS485 | SPI/SSD；行 2 CAN | SOC 状态/SN；行 3 以太网链路状态跨两列占满。
 - 以太网标签分两行显示（名称 + 端口/连接位置备注），避免单行过长把面板撑宽；`ETH_LABELS` 用 `\n` 分隔。
 - 行不再均分拉伸，整体靠上排；`tests/check_io_labels.py` 增加无横向滚动条与 SOC/CAN 同行、以太网在下方断言。
+
+## 2026-12-22 IO 页 SN 单独置底与 HSD 标签一致
+- SN 从 SOC 状态组移出，改为独立卡片行 `sn_wrap`，跨两列放在 IO 页最后一行（以太网下方）；SOC 组仅保留状态位。
+- 高边驱动 HSD 标题标签改用与 `StatusGroup` 标题一致的字体样式（Microsoft YaHei 10pt 粗体、#dddddd），不再使用临时内联样式。
