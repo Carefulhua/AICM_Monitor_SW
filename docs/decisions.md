@@ -126,3 +126,7 @@
 ## 2026-12-22 I2C Ser 标签备注 V 编号
 - 相机页「I2C 链路状态」中 Serdes 链路标签增加相机 V 编号备注：`I2C0 Ser (V1)`、`I2C1 Ser (V2)`、`I2C2 Ser (V3)`、`I2C3 Ser (V5)`、`I2C4 Ser (V6)`、`I2C5 Ser (V7)`、`I2C6 Ser (V9)`、`I2C7 Ser (V10)`、`I2C8 Ser (V11)`、`I2C9 Ser (V13)`、`I2C10 Ser (V14)`；Des 标签保持不变（`I2C0~3 Des`）。
 - 复用 `CAM_VERSION_LABELS`（`I2C_SER_VERSION_LABELS`），仅显示用，不改变信号名/判定。
+
+## 2026-12-22 以太网链路标签备注端口/连接位置
+- IO 页「以太网链路状态」标签改为 `ETHx.y (端口 / 连接位置)`：ETH0.1 (P1 / T1-1--1&2)、ETH0.2 (P2 / T1-1--5&6)、ETH0.3 (P3 / T1-2--1&2)、ETH0.4 (P4 / T1-2--7&8)、ETH0.5 (P5 / T1-1--3&4)、ETH0.6 (P6 / T1-1--7&8)、ETH0.7 (P7 / MCU)、ETH0.8 (P8 / SOC)、ETH0.9 (P9 / T1-2--5&6)、ETH1.1 (10G)。
+- 映射集中在 `ui/panel_io.py:ETH_LABELS`，仅显示用，不改变信号名/判定（eth0_1/0_7/0_8/1_1 仍参与判定，其余 verdict_skip）。
