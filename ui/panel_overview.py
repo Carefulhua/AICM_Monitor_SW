@@ -10,15 +10,21 @@ from data.limits import LED_RED, Limits
 from data.model import BusModel
 from ui.widgets import CounterCard, Led, StatusGroup, ValueCard
 
-# 总览页电源电压分排：主供电 / MCU 域 / SOC 域（4 列）/ AD 单独一行
-VOLTAGE_ROWS = [
-    ["VBATT_P", "VBATT_SOC_P", "IGN", "TBOX_WP"],
-    ["VCC_12V", "VCC_3V3", "VDD_1V25", "CAN0_INH"],
-    ["DC17V", "DC17VHV", "DV12VGMSL", "DC5V"],
-    ["DC5V0S", "DC5VMV", "DC3V3", "DC3V3S"],
-    ["DC1V8S", "SYS_VIN_SV"],
-    ["AD1", "AD2"],
+# 总览页电源电压分组：系统电源 / MCU 域 / SOC 域（4 列），末行合并 SYS_VIN_SV 与 AD1/AD2
+VOLTAGE_GROUPS = [
+    ("系统电源", [
+        ["VBATT_P", "VBATT_SOC_P", "IGN", "TBOX_WP"],
+    ]),
+    ("MCU域", [
+        ["VCC_12V", "VCC_3V3", "VDD_1V25", "CAN0_INH"],
+    ]),
+    ("SOC 域", [
+        ["DC17V", "DC17VHV", "DV12VGMSL", "DC5V"],
+        ["DC5V0S", "DC5VMV", "DC3V3", "DC3V3S"],
+        ["DC1V8S", "SYS_VIN_SV", "AD1", "AD2"],
+    ]),
 ]
+VOLTAGE_ROWS = [row for _, rows in VOLTAGE_GROUPS for row in rows]
 VOLTAGE_ORDER = [name for row in VOLTAGE_ROWS for name in row]
 
 
@@ -72,15 +78,30 @@ class OverviewPanel(QWidget):
         v_grid.setSpacing(8)
         self.voltage_grid = v_grid
         self.voltage_cards: dict[str, ValueCard] = {}
-        rows = [[n for n in row if n in model.channels] for row in VOLTAGE_ROWS]
+        self.voltage_group_labels: dict[str, QLabel] = {}
+        row_idx = 0
+        for group_title, group_rows in VOLTAGE_GROUPS:
+            label = QLabel(group_title)
+            label.setFont(QFont("Microsoft YaHei", 9))
+            label.setStyleSheet("color: #9e9e9e;")
+            v_grid.addWidget(label, row_idx, 0, 1, 4)
+            self.voltage_group_labels[group_title] = label
+            row_idx += 1
+            for raw_row in group_rows:
+                visible = [n for n in raw_row if n in model.channels]
+                for c, name in enumerate(visible):
+                    card = ValueCard(name, "V")
+                    v_grid.addWidget(card, row_idx, c)
+                    self.voltage_cards[name] = card
+                row_idx += 1
         extra = [n for n in model.channels
                  if n not in VOLTAGE_ORDER and model.channels[n].unit == "V"]
-        rows.extend(extra[i:i + 4] for i in range(0, len(extra), 4))
-        for r, row in enumerate(rows):
-            for c, name in enumerate(row):
+        for i in range(0, len(extra), 4):
+            for c, name in enumerate(extra[i:i + 4]):
                 card = ValueCard(name, "V")
-                v_grid.addWidget(card, r, c)
+                v_grid.addWidget(card, row_idx, c)
                 self.voltage_cards[name] = card
+            row_idx += 1
         for c in range(4):
             v_grid.setColumnStretch(c, 1)
         body_lay.addLayout(v_grid)

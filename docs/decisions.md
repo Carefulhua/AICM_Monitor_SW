@@ -134,3 +134,8 @@
 ## 2026-12-22 总览页电源电压分排
 - 电源电压卡片改为 4 列布局：第一行 `VBATT_P`、`VBATT_SOC_P`、`IGN`、`TBOX_WP`；第二行 MCU 域 `VCC_12V`、`VCC_3V3`、`VDD_1V25`、`CAN0_INH`；第三/四行及末项为 SOC 域 4 列 `DC17V`、`DC17VHV`、`DV12VGMSL`、`DC5V`、`DC5V0S`、`DC5VMV`、`DC3V3`、`DC3V3S`、`DC1V8S`、`SYS_VIN_SV`；`AD1`、`AD2` 单独一行。
 - 仅在 `ui/panel_overview.py` 调整 `VOLTAGE_ROWS` 与网格列数（5→4），不改变通道、限值与判定。
+
+## 2026-12-22 总览电压分组小标题与末行合并
+- 在电压卡网格中加入小行备注：`系统电源`（第一行卡前）、`MCU域`（第二行卡前）、`SOC 域`（第三行卡前）；小标题样式 9pt 灰色，横跨 4 列。
+- 原 SOC 末行 `DC1V8S`/`SYS_VIN_SV` 与原 AD 行 `AD1`/`AD2` 合并为一行 4 列：`DC1V8S`、`SYS_VIN_SV`、`AD1`、`AD2`。
+- `VOLTAGE_GROUPS` 定义分组与行；`tests/check_overview_layout.py` 改为校验小标题行/跨列与卡片位置。
