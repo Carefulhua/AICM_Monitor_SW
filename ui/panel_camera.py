@@ -1,4 +1,4 @@
-"""相机面板：11 路相机 Linklock/Videolock/Crc 状态矩阵 + FPS + 链路计数。"""
+"""相机面板：11 路相机 Linklock/Videolock/Crc 状态矩阵 + FPS + I2C 链路状态 + 链路计数。"""
 from __future__ import annotations
 
 from PyQt5.QtCore import Qt
@@ -11,6 +11,12 @@ from ui.widgets import CounterCard, Led, LedCell, StatusGroup
 
 CAM_COUNT = 11
 STATUS_KEYS = ["Linklock", "Videolock", "Crc"]
+
+# I2C: DBC 只有 Des0-3 + Ser0-10（2026-12-22 从 IO 状态页迁入）
+I2C_DES_COUNT = 4
+I2C_SER_COUNT = 11
+I2C_KEYS = ([f"I2cDes{i}" for i in range(I2C_DES_COUNT)]
+            + [f"I2cSer{i}" for i in range(I2C_SER_COUNT)])
 
 
 class CameraPanel(QWidget):
@@ -61,6 +67,14 @@ class CameraPanel(QWidget):
         fps_row.addStretch()
         lay.addLayout(fps_row)
 
+        # I2C 链路状态（从 IO 状态页迁入）
+        self.i2c_grp = StatusGroup("I2C 链路状态", cols=4)
+        for i in range(I2C_DES_COUNT):
+            self.i2c_grp.add_cell(f"I2cDes{i}", f"I2C{i} Des")
+        for i in range(I2C_SER_COUNT):
+            self.i2c_grp.add_cell(f"I2cSer{i}", f"I2C{i} Ser")
+        lay.addWidget(self.i2c_grp)
+
         # 辅助状态
         aux = QHBoxLayout()
         aux.setSpacing(16)
@@ -87,6 +101,11 @@ class CameraPanel(QWidget):
             raw = self.model.raw_of(f"Cam{i}FPS")
             lb = self.fps_labels[f"Cam{i}"]
             lb.setText(str(raw) if raw is not None else "--")
+        for sig in I2C_KEYS:
+            raw = self.model.raw_of(sig)
+            self.i2c_grp.update_led(
+                sig, None if raw is None
+                else self.model.decoder.is_status_normal(sig, raw))
         missing = self.model.raw_of("json_msg_missing")
         self.json_missing_led.set_state(
             None if missing is None else (missing == 0))
