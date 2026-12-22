@@ -125,8 +125,8 @@ ui/
   widgets.py               通用控件（Led/ValueCard/LedCell/StatusGroup/CounterCard）
   panel_overview.py        总览（20 电压卡 + 2 温度卡 + 报文健康 LED + 异常计数）
   panel_verdict.py         自动判定（全 PASS 绿框 / 任意 FAIL 红框 + 分组明细）
-  panel_camera.py          相机（11 路 × 3 状态 LED + FPS + Rc + json 缺失）
-  panel_io.py              IO 状态（HSD/LSD/USV/CAN/I2C 组 + 错误计数）
+  panel_camera.py          相机（11 路 × 3 状态 LED + FPS + I2C 链路状态 + Rc + json 缺失）
+  panel_io.py              IO 状态（HSD/LSD/通信/CAN/SOC 组 + 错误计数，不含 I2C）
   panel_curves.py          曲线（仅温度：板温/SOC温度 分钟桶，SQLite 96h，avg+min/max）
   panel_log.py             报文日志（时间/ID/报文/hex/bin/解析值；无 conversion 报文与 SocTXStatus 系列逐信号显示解码值；选中行下方显示完整解析值；超时红显）
 ```

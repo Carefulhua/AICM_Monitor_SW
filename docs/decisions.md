@@ -114,3 +114,8 @@
 ## 2026-12-17 DBC 261217 与 SOC USB 检查
 - DBC 以仓库 `dbc/DVtest.dbc`（与 MCU 261217 发布一致）为准：`SocTXStatus2` 新增 `USB : 27|1@1+`（MCU 打包在 `Data[3]` bit3）；其余差异仅为属性块顺序调整与 `VFrameFormat` 元数据由 2 改为 0，无其他信号/报文变更。
 - `USB` 按健康位纳入自动判定：0=异常、1=正常；仅完整版 `dev` 与 `Factory-DIP` 启用（`config/signals.json` status + IO 页 SOC 状态组 + 仿真器 `USB=1`）；`Factory-Manual` 只同步 DBC，不加入 USB 检查与界面显示。
+
+## 2026-12-22 I2C 链路状态移到相机页
+- 「I2C 链路状态」组（`I2cDes0`～`I2cDes3`、`I2cSer0`～`I2cSer10`，共 15 路 LED）从「IO 状态」页移到「相机」页，位于 FPS 下方、辅助状态上方；`ui/panel_camera.py` 新增 `I2C_DES_COUNT`/`I2C_SER_COUNT`/`I2C_KEYS` 与 `CameraPanel.i2c_grp`，刷新仍用 `decoder.is_status_normal`（0=异常/1=正常）。
+- `ui/panel_io.py` 删除 `i2c_grp`、I2C 布局及刷新；其余 IO 状态组不变。
+- 仅界面位置调整，`config/signals.json` 中 I2C status 与自动判定逻辑不变，I2C 状态位仍参与判定和 MES 上报。
