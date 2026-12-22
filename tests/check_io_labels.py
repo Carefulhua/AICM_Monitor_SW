@@ -63,6 +63,22 @@ def main():
             found += 1
             assert cell.label.text(), f"{grp_name} key={key} label is empty"
 
+    expected_eth_labels = {
+        "eth0_1": "ETH0.1 (P1 / T1-1--1&2)",
+        "eth0_2": "ETH0.2 (P2 / T1-1--5&6)",
+        "eth0_3": "ETH0.3 (P3 / T1-2--1&2)",
+        "eth0_4": "ETH0.4 (P4 / T1-2--7&8)",
+        "eth0_5": "ETH0.5 (P5 / T1-1--3&4)",
+        "eth0_6": "ETH0.6 (P6 / T1-1--7&8)",
+        "eth0_7": "ETH0.7 (P7 / MCU)",
+        "eth0_8": "ETH0.8 (P8 / SOC)",
+        "eth0_9": "ETH0.9 (P9 / T1-2--5&6)",
+        "eth1_1": "ETH1.1 (10G)",
+    }
+    for key, want in expected_eth_labels.items():
+        got = io.eth_grp._cells[key].label.text()
+        assert got == want, (key, got)
+
     # 相机页 I2C 组：喂一帧 SocTXStatus2（含 0/1 混合），刷新后逐灯校验
     win.tabs.setCurrentIndex(2)  # 相机
     app.processEvents()

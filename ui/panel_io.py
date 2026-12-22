@@ -12,6 +12,19 @@ LSD_PINS = ["LSD_Status_P322", "LSD_Status_P323", "LSD_Status_P324", "LSD_Status
 
 ETH0_SIGS = [f"eth0_{i}" for i in range(1, 10)]
 ETH_SIGS = ETH0_SIGS + ["eth1_1"]
+# 以太网链路显示备注：端口 / 连接位置
+ETH_LABELS = {
+    "eth0_1": "ETH0.1 (P1 / T1-1--1&2)",
+    "eth0_2": "ETH0.2 (P2 / T1-1--5&6)",
+    "eth0_3": "ETH0.3 (P3 / T1-2--1&2)",
+    "eth0_4": "ETH0.4 (P4 / T1-2--7&8)",
+    "eth0_5": "ETH0.5 (P5 / T1-1--3&4)",
+    "eth0_6": "ETH0.6 (P6 / T1-1--7&8)",
+    "eth0_7": "ETH0.7 (P7 / MCU)",
+    "eth0_8": "ETH0.8 (P8 / SOC)",
+    "eth0_9": "ETH0.9 (P9 / T1-2--5&6)",
+    "eth1_1": "ETH1.1 (10G)",
+}
 
 
 class IOPanel(QWidget):
@@ -171,7 +184,7 @@ class IOPanel(QWidget):
 
         eth_grp = StatusGroup("以太网链路状态", cols=5)
         for sig in ETH_SIGS:
-            eth_grp.add_cell(sig, sig.replace("eth0_", "ETH0.").replace("eth1_", "ETH1."))
+            eth_grp.add_cell(sig, ETH_LABELS[sig])
         self.eth_grp = eth_grp
         eth_lay.addWidget(eth_grp)
         eth_lay.addStretch()
