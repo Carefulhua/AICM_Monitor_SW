@@ -15,16 +15,16 @@ ETH0_SIGS = [f"eth0_{i}" for i in range(1, 10)]
 ETH_SIGS = ETH0_SIGS + ["eth1_1"]
 # 以太网链路显示备注：端口 / 连接位置
 ETH_LABELS = {
-    "eth0_1": "ETH0.1\nP1 / T1-1--1&2",
-    "eth0_2": "ETH0.2\nP2 / T1-1--5&6",
-    "eth0_3": "ETH0.3\nP3 / T1-2--1&2",
-    "eth0_4": "ETH0.4\nP4 / T1-2--7&8",
-    "eth0_5": "ETH0.5\nP5 / T1-1--3&4",
-    "eth0_6": "ETH0.6\nP6 / T1-1--7&8",
-    "eth0_7": "ETH0.7\nP7 / MCU",
-    "eth0_8": "ETH0.8\nP8 / SOC",
-    "eth0_9": "ETH0.9\nP9 / T1-2--5&6",
-    "eth1_1": "ETH1.1\n10G",
+    "eth0_1": "ETH0.1 (P1/T1-1--1&2)",
+    "eth0_2": "ETH0.2 (P2/T1-1--5&6)",
+    "eth0_3": "ETH0.3 (P3/T1-2--1&2)",
+    "eth0_4": "ETH0.4 (P4/T1-2--7&8)",
+    "eth0_5": "ETH0.5 (P5/T1-1--3&4)",
+    "eth0_6": "ETH0.6 (P6/T1-1--7&8)",
+    "eth0_7": "ETH0.7 (P7/MCU)",
+    "eth0_8": "ETH0.8 (P8/SOC)",
+    "eth0_9": "ETH0.9 (P9/T1-2--5&6)",
+    "eth1_1": "ETH1.1 (10G)",
 }
 
 
