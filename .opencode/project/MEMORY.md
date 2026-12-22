@@ -28,6 +28,7 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 - 报文 CSV 导出（2026-12-17，三版本）：`*_frames.csv` 列为 `timestamp/frame_id/msg_name/data_hex(大写)/data_bin/parsed`，与报文页共用 `data/frame_format.py:summarize_frame()`；`MainWindow.on_export()` 传 decoder 回调给 `DataStorage.export_csv()`；工厂版虽无报文页，导出同样带 hex/bin/解析值。CSV 统一 `encoding="utf-8-sig"`（BOM），避免 Windows Excel 打开中文乱码；导出对话框默认基础文件名带本地日期时间 `dvtest_YYYYMMDD_HHMMSS`（实际生成 `..._signals.csv`/`..._frames.csv`）。
 - I2C 链路状态（2026-12-22，三版本）：`I2cDes0-3`/`I2cSer0-10` 共 15 路 LED 移到相机页（FPS 下方），IO 页不再显示；仅界面迁移，`signals.json` status 与自动判定不变。
 - 相机列标题（2026-12-22，三版本）显示 `CamN (Vx)`：Cam0=V1、Cam1=V2、Cam2=V3、Cam3=V5、Cam4=V6、Cam5=V7、Cam6=V9、Cam7=V10、Cam8=V11、Cam9=V13、Cam10=V14；仅显示，不改信号名/判定。
+- I2C Ser 标签（2026-12-22，三版本）备注对应 V 编号：`I2C0 Ser (V1)`…`I2C10 Ser (V14)`（V1/V2/V3/V5/V6/V7/V9/V10/V11/V13/V14）；Des 标签不变。
 - 曲线长时监控（2026-12-14，仅 dev）：`curve_buckets` 分钟桶（min/max/avg/n）持久化 SQLite，保留 96h；面板画 avg + min/max 包络、超限标红、每通道高/低/超限统计、全部/24h/6h/1h、滚轮/拖动、绝对时间轴、悬停分钟值；重启加载；清空时清曲线。 曲线页仅保留温度（板温/SOC温度），CPU 负载不画曲线（2026-12-15）。
 - 启动测试（2026-11-05）：主界面无独立测试模式按钮；「启动测试」同时开始接收并每秒下发 0x680（DV 开关+HSD 使能），「停止」下发全 0 并停发。
 - 判定前必须收到首帧（SOC 发出报文）才开始；清空后回到“等待数据”。
