@@ -13,6 +13,7 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 - CSV 导出（2026-12-17）：`*_frames.csv` 含 hex/bin/解析值，UTF-8 带 BOM（`utf-8-sig`）写入，Excel 打开中文不乱码；默认文件名 `dvtest_YYYYMMDD_HHMMSS_*.csv`。
 - I2C 链路状态（2026-12-22）：`I2cDes0-3`/`I2cSer0-10` 共 15 路 LED 移到相机页（FPS 下方），IO 页不再显示；仅界面迁移，`signals.json` status 与自动判定不变。
 - 相机列标题（2026-12-22）显示 `CamN (Vx)`：Cam0=V1、Cam1=V2、Cam2=V3、Cam3=V5、Cam4=V6、Cam5=V7、Cam6=V9、Cam7=V10、Cam8=V11、Cam9=V13、Cam10=V14；仅显示，不改信号名/判定。
+- I2C Ser 标签（2026-12-22）备注对应 V 编号：`I2C0 Ser (V1)`…`I2C10 Ser (V14)`（V1/V2/V3/V5/V6/V7/V9/V10/V11/V13/V14）；Des 标签不变。
 - 界面区分版本（2026-12-03）：`config/app.json.variant` 固定为 `Factory-DIP` / `Factory-Manual`；窗口标题 `AICM-NT4K DV监控界面 - <variant>`，工具栏 `MES <variant> · <工序短名> · 自动上传`。variant 仅展示，不进入 MES 报文。
 - USB 扫码枪（2026-12-04）：扫码枪=键盘输入；主窗口启动即聚焦 SN 框，并用应用级事件过滤器把非输入控件上的可打印字符与回车转入 SN 框，扫完自动填入 SN。弹窗打开时不拦截。扫码回车不立即上传，仅重置判定周期。
 - SN 规则（2026-12-04）：去空白后必须全部是数字且正好 12 位 = 6 位 `YYMMDD` 日期 + 6 位序列号（如 `260917000320`）；含 `#`/`$`/`￥`/字母等其它字符视为扫到别的条码，**不截取数字**，弹非阻塞「SN 无效」框 + 状态栏红字 + 蜂鸣；不足 12 位或日期非法同样报错，不启动新判定周期。序列号前导零保留，MES 按字符串原样透传。上传前二次校验：自动上传、停止补发、`_start_mes_upload` 都重新读取 SN 框并校验，非法 SN 不上传。
