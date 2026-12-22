@@ -14,16 +14,16 @@ ETH0_SIGS = [f"eth0_{i}" for i in range(1, 10)]
 ETH_SIGS = ETH0_SIGS + ["eth1_1"]
 # 以太网链路显示备注：端口 / 连接位置
 ETH_LABELS = {
-    "eth0_1": "ETH0.1 (P1 / T1-1--1&2)",
-    "eth0_2": "ETH0.2 (P2 / T1-1--5&6)",
-    "eth0_3": "ETH0.3 (P3 / T1-2--1&2)",
-    "eth0_4": "ETH0.4 (P4 / T1-2--7&8)",
-    "eth0_5": "ETH0.5 (P5 / T1-1--3&4)",
-    "eth0_6": "ETH0.6 (P6 / T1-1--7&8)",
-    "eth0_7": "ETH0.7 (P7 / MCU)",
-    "eth0_8": "ETH0.8 (P8 / SOC)",
-    "eth0_9": "ETH0.9 (P9 / T1-2--5&6)",
-    "eth1_1": "ETH1.1 (10G)",
+    "eth0_1": "ETH0.1\nP1 / T1-1--1&2",
+    "eth0_2": "ETH0.2\nP2 / T1-1--5&6",
+    "eth0_3": "ETH0.3\nP3 / T1-2--1&2",
+    "eth0_4": "ETH0.4\nP4 / T1-2--7&8",
+    "eth0_5": "ETH0.5\nP5 / T1-1--3&4",
+    "eth0_6": "ETH0.6\nP6 / T1-1--7&8",
+    "eth0_7": "ETH0.7\nP7 / MCU",
+    "eth0_8": "ETH0.8\nP8 / SOC",
+    "eth0_9": "ETH0.9\nP9 / T1-2--5&6",
+    "eth1_1": "ETH1.1\n10G",
 }
 
 
@@ -41,9 +41,13 @@ class IOPanel(QWidget):
             "QScrollBar::handle:vertical { background: #3d3d3d; border-radius: 5px;"
             " min-height: 20px; }")
         body = QWidget()
-        grid = QGridLayout(body)
-        grid.setContentsMargins(8, 8, 8, 8)
+        body_lay = QVBoxLayout(body)
+        body_lay.setContentsMargins(8, 8, 8, 8)
+        body_lay.setSpacing(0)
+        grid = QGridLayout()
         grid.setSpacing(10)
+        body_lay.addLayout(grid)
+        body_lay.addStretch(1)
 
         # ── Row 0 Col 0: HSD ADC 值 + 测试状态 ───────────────
         hsd_wrap = QWidget()
@@ -176,7 +180,7 @@ class IOPanel(QWidget):
         can_lay.addStretch()
         grid.addWidget(can_wrap, 2, 0)
 
-        # ── Row 3 Col 0: 以太网链路状态 ────────────────────
+        # ── Row 3 (跨两列): 以太网链路状态 ──────────────────
         eth_wrap = QWidget()
         eth_lay = QVBoxLayout(eth_wrap)
         eth_lay.setContentsMargins(0, 0, 0, 0)
@@ -188,9 +192,9 @@ class IOPanel(QWidget):
         self.eth_grp = eth_grp
         eth_lay.addWidget(eth_grp)
         eth_lay.addStretch()
-        grid.addWidget(eth_wrap, 3, 0)
+        grid.addWidget(eth_wrap, 3, 0, 1, 2)
 
-        # ── Row 3 Col 1: SOC 状态 / SN ────────────────────
+        # ── Row 2 Col 1: SOC 状态 / SN ────────────────────
         soc_wrap = QWidget()
         soc_lay = QVBoxLayout(soc_wrap)
         soc_lay.setContentsMargins(0, 0, 0, 0)
@@ -211,13 +215,11 @@ class IOPanel(QWidget):
         sn_row.addStretch()
         soc_lay.addLayout(sn_row)
         soc_lay.addStretch()
-        grid.addWidget(soc_wrap, 3, 1)
+        grid.addWidget(soc_wrap, 2, 1)
 
-        # 均匀分布
+        # 两列等宽、内容靠上排，避免出现横向滚动条
         for col in range(2):
             grid.setColumnStretch(col, 1)
-        for row in range(4):
-            grid.setRowStretch(row, 1)
 
         scroll.setWidget(body)
         root = QVBoxLayout(self)
