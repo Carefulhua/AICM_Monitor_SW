@@ -143,3 +143,8 @@
 - 在电压卡网格中加入小行备注：`系统电源`（第一行卡前）、`MCU域`（第二行卡前）、`SOC 域`（第三行卡前）；小标题样式 9pt 灰色，横跨 4 列。
 - 原 SOC 末行 `DC1V8S`/`SYS_VIN_SV` 与原 AD 行 `AD1`/`AD2` 合并为一行 4 列：`DC1V8S`、`SYS_VIN_SV`、`AD1`、`AD2`。
 - `VOLTAGE_GROUPS` 定义分组与行；`tests/check_overview_layout.py` 改为校验小标题行/跨列与卡片位置。
+
+## 2026-12-22 IO 状态页排版对齐
+- 页面改为两列紧凑对齐：行 0 HSD | LSD；行 1 RS232/RS485 | SPI/SSD；行 2 CAN | SOC 状态/SN；行 3 以太网链路状态跨两列占满。
+- 以太网标签分两行显示（名称 + 端口/连接位置备注），避免单行过长把面板撑宽；`ETH_LABELS` 用 `\n` 分隔。
+- 行不再均分拉伸，整体靠上排；`tests/check_io_labels.py` 增加无横向滚动条与 SOC/CAN 同行、以太网在下方断言。
