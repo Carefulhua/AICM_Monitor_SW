@@ -134,3 +134,7 @@
 ## 2026-12-22 以太网链路标签备注端口/连接位置
 - IO 页「以太网链路状态」标签改为 `ETHx.y (端口 / 连接位置)`：ETH0.1 (P1 / T1-1--1&2)、ETH0.2 (P2 / T1-1--5&6)、ETH0.3 (P3 / T1-2--1&2)、ETH0.4 (P4 / T1-2--7&8)、ETH0.5 (P5 / T1-1--3&4)、ETH0.6 (P6 / T1-1--7&8)、ETH0.7 (P7 / MCU)、ETH0.8 (P8 / SOC)、ETH0.9 (P9 / T1-2--5&6)、ETH1.1 (10G)。
 - 映射集中在 `ui/panel_io.py:ETH_LABELS`，仅显示用，不改变信号名/判定（eth0_1/0_7/0_8/1_1 仍参与判定，其余 verdict_skip）。
+
+## 2026-12-22 总览页电源电压分排
+- 电源电压卡片改为 4 列布局：第一行 `VBATT_P`、`VBATT_SOC_P`、`IGN`、`TBOX_WP`；第二行 MCU 域 `VCC_12V`、`VCC_3V3`、`VDD_1V25`、`CAN0_INH`；第三/四行及末项为 SOC 域 4 列 `DC17V`、`DC17VHV`、`DV12VGMSL`、`DC5V`、`DC5V0S`、`DC5VMV`、`DC3V3`、`DC3V3S`、`DC1V8S`、`SYS_VIN_SV`；`AD1`、`AD2` 单独一行。
+- 仅在 `ui/panel_overview.py` 调整 `VOLTAGE_ROWS` 与网格列数（5→4），不改变通道、限值与判定。

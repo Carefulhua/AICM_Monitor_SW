@@ -10,11 +10,16 @@ from data.limits import LED_RED, Limits
 from data.model import BusModel
 from ui.widgets import CounterCard, Led, StatusGroup, ValueCard
 
-VOLTAGE_ORDER = [
-    "VBATT_P", "VBATT_SOC_P", "DC17V", "DC17VHV", "VCC_12V", "DV12VGMSL",
-    "IGN", "CAN0_INH", "TBOX_WP", "DC5V", "DC5VMV", "DC5V0S",
-    "DC3V3", "DC3V3S", "SYS_VIN_SV", "VCC_3V3", "AD1", "AD2", "DC1V8S", "VDD_1V25",
+# 总览页电源电压分排：主供电 / MCU 域 / SOC 域（4 列）/ AD 单独一行
+VOLTAGE_ROWS = [
+    ["VBATT_P", "VBATT_SOC_P", "IGN", "TBOX_WP"],
+    ["VCC_12V", "VCC_3V3", "VDD_1V25", "CAN0_INH"],
+    ["DC17V", "DC17VHV", "DV12VGMSL", "DC5V"],
+    ["DC5V0S", "DC5VMV", "DC3V3", "DC3V3S"],
+    ["DC1V8S", "SYS_VIN_SV"],
+    ["AD1", "AD2"],
 ]
+VOLTAGE_ORDER = [name for row in VOLTAGE_ROWS for name in row]
 
 
 class OverviewPanel(QWidget):
@@ -65,15 +70,19 @@ class OverviewPanel(QWidget):
         body_lay.addWidget(v_title)
         v_grid = QGridLayout()
         v_grid.setSpacing(8)
+        self.voltage_grid = v_grid
         self.voltage_cards: dict[str, ValueCard] = {}
-        names = [n for n in VOLTAGE_ORDER if n in model.channels]
-        names += [n for n in model.channels if n not in VOLTAGE_ORDER and model.channels[n].unit == "V"]
-        for i, name in enumerate(names):
-            card = ValueCard(name, "V")
-            v_grid.addWidget(card, i // 5, i % 5)
-            self.voltage_cards[name] = card
-        for i in range(5):
-            v_grid.setColumnStretch(i, 1)
+        rows = [[n for n in row if n in model.channels] for row in VOLTAGE_ROWS]
+        extra = [n for n in model.channels
+                 if n not in VOLTAGE_ORDER and model.channels[n].unit == "V"]
+        rows.extend(extra[i:i + 4] for i in range(0, len(extra), 4))
+        for r, row in enumerate(rows):
+            for c, name in enumerate(row):
+                card = ValueCard(name, "V")
+                v_grid.addWidget(card, r, c)
+                self.voltage_cards[name] = card
+        for c in range(4):
+            v_grid.setColumnStretch(c, 1)
         body_lay.addLayout(v_grid)
 
         # 电压状态 (0x655 MCUTempData)
