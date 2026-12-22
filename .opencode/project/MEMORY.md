@@ -30,7 +30,7 @@ AICM-NT4K DV 监控上位机（CAN 报文监控 / MES 上报）。Durable, verif
 - 相机列标题（2026-12-22，三版本）显示 `CamN (Vx)`：Cam0=V1、Cam1=V2、Cam2=V3、Cam3=V5、Cam4=V6、Cam5=V7、Cam6=V9、Cam7=V10、Cam8=V11、Cam9=V13、Cam10=V14；仅显示，不改信号名/判定。
 - I2C Ser 标签（2026-12-22，三版本）备注对应 V 编号：`I2C0 Ser (V1)`…`I2C10 Ser (V14)`（V1/V2/V3/V5/V6/V7/V9/V10/V11/V13/V14）；Des 标签不变。
 - 以太网链路标签（2026-12-22，三版本）两行显示：`ETH0.1\nP1 / T1-1--1&2` 等，`ETH0.7\nP7 / MCU`、`ETH0.8\nP8 / SOC`、`ETH1.1\n10G`；映射在 `panel_io.ETH_LABELS`，仅显示，不改判定。
-- IO 状态页排版（2026-12-22，三版本）：两列对齐 HSD|LSD、RS232+RS485|SPI+SSD、CAN|SOC，以太网底部跨两列；行不再均分拉伸，内容靠上；1500 宽无横向滚动条。
+- IO 状态页排版（2026-12-22，三版本）：两列对齐 HSD|LSD、RS232+RS485|SPI+SSD、CAN|SOC；以太网跨两列，SN 单独最后一行跨两列；HSD 标题使用与各组一致的字体样式；行不再均分拉伸，内容靠上；1500 宽无横向滚动条。
 - 总览页电源电压（2026-12-22，三版本）4 列分排：分组小标题「系统电源」`VBATT_P/VBATT_SOC_P/IGN/TBOX_WP`；「MCU域」`VCC_12V/VCC_3V3/VDD_1V25/CAN0_INH`；「SOC 域」`DC17V/DC17VHV/DV12VGMSL/DC5V/DC5V0S/DC5VMV/DC3V3/DC3V3S`；末行合并 `DC1V8S/SYS_VIN_SV/AD1/AD2`。
 - 曲线长时监控（2026-12-14，仅 dev）：`curve_buckets` 分钟桶（min/max/avg/n）持久化 SQLite，保留 96h；面板画 avg + min/max 包络、超限标红、每通道高/低/超限统计、全部/24h/6h/1h、滚轮/拖动、绝对时间轴、悬停分钟值；重启加载；清空时清曲线。 曲线页仅保留温度（板温/SOC温度），CPU 负载不画曲线（2026-12-15）。
 - 启动测试（2026-11-05）：主界面无独立测试模式按钮；「启动测试」同时开始接收并每秒下发 0x680（DV 开关+HSD 使能），「停止」下发全 0 并停发。
