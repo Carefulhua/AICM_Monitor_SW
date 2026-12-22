@@ -1,4 +1,4 @@
-"""IO 状态面板：HSD ADC/LSD/通信状态/CAN/I2C 高边低边驱动状态与计数。"""
+"""IO 状态面板：HSD ADC/LSD/通信状态/CAN 高边低边驱动状态与计数。"""
 from __future__ import annotations
 
 from PyQt5.QtCore import pyqtSignal
@@ -9,10 +9,6 @@ from data.model import BusModel
 from ui.widgets import CounterCard, StatusGroup, ValueCard
 
 LSD_PINS = ["LSD_Status_P322", "LSD_Status_P323", "LSD_Status_P324", "LSD_Status_P325"]
-
-# I2C: DBC 只有 Des0-3 + Ser0-10
-I2C_DES_COUNT = 4
-I2C_SER_COUNT = 11
 
 ETH0_SIGS = [f"eth0_{i}" for i in range(1, 10)]
 ETH_SIGS = ETH0_SIGS + ["eth1_1"]
@@ -167,22 +163,6 @@ class IOPanel(QWidget):
         can_lay.addStretch()
         grid.addWidget(can_wrap, 2, 0)
 
-        # ── Row 2 Col 1: I2C 链路状态 ──────────────────────
-        i2c_wrap = QWidget()
-        i2c_lay = QVBoxLayout(i2c_wrap)
-        i2c_lay.setContentsMargins(0, 0, 0, 0)
-        i2c_lay.setSpacing(6)
-
-        i2c_grp = StatusGroup("I2C 链路状态", cols=4)
-        for i in range(I2C_DES_COUNT):
-            i2c_grp.add_cell(f"I2cDes{i}", f"I2C{i} Des")
-        for i in range(I2C_SER_COUNT):
-            i2c_grp.add_cell(f"I2cSer{i}", f"I2C{i} Ser")
-        self.i2c_grp = i2c_grp
-        i2c_lay.addWidget(i2c_grp)
-        i2c_lay.addStretch()
-        grid.addWidget(i2c_wrap, 2, 1)
-
         # ── Row 3 Col 0: 以太网链路状态 ────────────────────
         eth_wrap = QWidget()
         eth_lay = QVBoxLayout(eth_wrap)
@@ -239,8 +219,6 @@ class IOPanel(QWidget):
             (self.spi_grp, ["SPI_Status", "SpiR"]),
             (self.ssd_grp, ["SsdRw"]),
             (self.can_grp, [f"CAN{i}_Status" for i in range(1, 5)]),
-            (self.i2c_grp, [f"I2cDes{i}" for i in range(I2C_DES_COUNT)]
-                           + [f"I2cSer{i}" for i in range(I2C_SER_COUNT)]),
             (self.eth_grp, ETH_SIGS),
             (self.soc_grp, ["Pps", "SwiQE", "Hdmi"]),
         ]:
