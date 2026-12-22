@@ -118,3 +118,8 @@
 - `MainWindow.on_export()` 将 `summarize_frame(self.decoder, ...)` 传给 `DataStorage.export_csv()`；导出的仍是 SQLite 中按时间范围裁剪后的全部帧。
 - CSV 统一用 `utf-8-sig`（UTF-8 带 BOM）写入（`CSV_ENCODING`），`*_frames.csv` 与 `*_signals.csv` 均带 BOM，Windows Excel 双击打开中文解析值不再乱码。
 - 导出 CSV 对话框默认基础文件名带本地日期时间 `dvtest_YYYYMMDD_HHMMSS`，实际生成 `dvtest_YYYYMMDD_HHMMSS_signals.csv` / `..._frames.csv`；用户手改文件名时按输入名导出。
+
+## 2026-12-22 I2C 链路状态移到相机页
+- 「I2C 链路状态」组（`I2cDes0`～`I2cDes3`、`I2cSer0`～`I2cSer10`，共 15 路 LED）从「IO 状态」页移到「相机」页，位于 FPS 下方、辅助状态上方；`ui/panel_camera.py` 新增 `I2C_DES_COUNT`/`I2C_SER_COUNT`/`I2C_KEYS` 与 `CameraPanel.i2c_grp`，刷新仍用 `decoder.is_status_normal`（0=异常/1=正常）。
+- `ui/panel_io.py` 删除 `i2c_grp`、I2C 布局及刷新；其余 IO 状态组不变。
+- 仅界面位置调整，`config/signals.json` 中 I2C status 与自动判定逻辑不变，I2C 状态位仍参与判定和 MES 上报。
