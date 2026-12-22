@@ -19,6 +19,8 @@ CAM_VERSION_LABELS = (
 # I2C: DBC 只有 Des0-3 + Ser0-10（2026-12-22 从 IO 状态页迁入）
 I2C_DES_COUNT = 4
 I2C_SER_COUNT = 11
+# Serdes 序号与相机 V 编号一一对应（V1→Ser0 … V14→Ser10）
+I2C_SER_VERSION_LABELS = CAM_VERSION_LABELS
 I2C_KEYS = ([f"I2cDes{i}" for i in range(I2C_DES_COUNT)]
             + [f"I2cSer{i}" for i in range(I2C_SER_COUNT)])
 
@@ -80,7 +82,9 @@ class CameraPanel(QWidget):
         for i in range(I2C_DES_COUNT):
             self.i2c_grp.add_cell(f"I2cDes{i}", f"I2C{i} Des")
         for i in range(I2C_SER_COUNT):
-            self.i2c_grp.add_cell(f"I2cSer{i}", f"I2C{i} Ser")
+            self.i2c_grp.add_cell(
+                f"I2cSer{i}",
+                f"I2C{i} Ser ({I2C_SER_VERSION_LABELS[i]})")
         lay.addWidget(self.i2c_grp)
 
         # 辅助状态

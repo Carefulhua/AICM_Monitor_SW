@@ -42,6 +42,12 @@ def main():
     for cam, ver in expected_cam_headers.items():
         assert camera.cam_headers[cam].text() == f"{cam} ({ver})", (
             cam, camera.cam_headers[cam].text())
+    for i in range(4):
+        des_label = camera.i2c_grp._cells[f"I2cDes{i}"].label.text()
+        assert des_label == f"I2C{i} Des", (i, des_label)
+    for i, ver in enumerate(expected_cam_headers.values()):
+        ser_label = camera.i2c_grp._cells[f"I2cSer{i}"].label.text()
+        assert ser_label == f"I2C{i} Ser ({ver})", (i, ser_label)
 
     # IO 页当前仍保留的状态组，标签应非空
     win.tabs.setCurrentIndex(3)  # IO 状态
