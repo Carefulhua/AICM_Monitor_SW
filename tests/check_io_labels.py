@@ -87,6 +87,15 @@ def main():
     assert abs(soc_pos.y() - can_pos.y()) <= 10, (soc_pos, can_pos)
     eth_pos = io.eth_grp.mapTo(io, io.eth_grp.rect().topLeft())
     assert eth_pos.y() > can_pos.y(), (eth_pos, can_pos)
+    sn_pos = io.sn_wrap.mapTo(io, io.sn_wrap.rect().topLeft())
+    sn_w = io.sn_wrap.width()
+    eth_bottom = io.eth_grp.mapTo(io, io.eth_grp.rect().bottomLeft()).y()
+    assert sn_pos.y() > eth_bottom, (sn_pos, eth_bottom)
+    assert sn_w > io.eth_grp.width() * 0.9, (sn_w, io.eth_grp.width())
+    hsd_font = io.hsd_title.font()
+    assert io.hsd_title.text() == "高边驱动 HSD"
+    assert hsd_font.pointSize() == 10 and hsd_font.bold(), (
+        hsd_font.pointSize(), hsd_font.bold())
 
     # 相机页 I2C 组：喂一帧 SocTXStatus2（含 0/1 混合），刷新后逐灯校验
     win.tabs.setCurrentIndex(2)  # 相机
