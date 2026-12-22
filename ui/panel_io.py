@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import (QGridLayout, QHBoxLayout, QLabel,
+from PyQt5.QtGui import QFont
+from PyQt5.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel,
                              QScrollArea, QVBoxLayout, QWidget)
 
 from data.model import BusModel
-from ui.widgets import CounterCard, StatusGroup, ValueCard
+from ui.widgets import BORDER, CARD_BG, CounterCard, StatusGroup, ValueCard
 
 LSD_PINS = ["LSD_Status_P322", "LSD_Status_P323", "LSD_Status_P324", "LSD_Status_P325"]
 
@@ -56,7 +57,9 @@ class IOPanel(QWidget):
         hsd_lay.setSpacing(6)
 
         hsd_title = QLabel("高边驱动 HSD")
-        hsd_title.setStyleSheet("color: #dddddd; font-weight: bold;")
+        hsd_title.setFont(QFont("Microsoft YaHei", 10, QFont.Bold))
+        hsd_title.setStyleSheet("color: #dddddd;")
+        self.hsd_title = hsd_title
         hsd_lay.addWidget(hsd_title)
 
         self.hsd_adc: dict[str, ValueCard] = {}
@@ -194,7 +197,7 @@ class IOPanel(QWidget):
         eth_lay.addStretch()
         grid.addWidget(eth_wrap, 3, 0, 1, 2)
 
-        # ── Row 2 Col 1: SOC 状态 / SN ────────────────────
+        # ── Row 2 Col 1: SOC 状态 ──────────────────────────
         soc_wrap = QWidget()
         soc_lay = QVBoxLayout(soc_wrap)
         soc_lay.setContentsMargins(0, 0, 0, 0)
@@ -204,18 +207,29 @@ class IOPanel(QWidget):
         for sig, label in (("Pps", "PPS"), ("SwiQE", "SwiQE"), ("Hdmi", "HDMI")):
             self.soc_grp.add_cell(sig, label)
         soc_lay.addWidget(self.soc_grp)
-
-        sn_row = QHBoxLayout()
-        sn_row.addWidget(QLabel("SN:"))
-        self.sn_label = QLabel("--")
-        self.sn_label.setStyleSheet(
-            "font-family: Consolas, monospace; color: #cccccc;")
-        sn_row.addWidget(self.sn_label)
-        sn_row.addStretch()
-        soc_lay.addLayout(sn_row)
         soc_lay.addStretch()
         grid.addWidget(soc_wrap, 2, 1)
 
+        # ── Row 4（跨两列）: SN 单独一行 ────────────────────
+        sn_wrap = QFrame()
+        sn_wrap.setObjectName("grp")
+        sn_wrap.setStyleSheet(
+            f"#grp {{ background-color: {CARD_BG}; border: 1px solid {BORDER};"
+            f" border-radius: 6px; }}")
+        sn_lay = QHBoxLayout(sn_wrap)
+        sn_lay.setContentsMargins(10, 8, 10, 8)
+        sn_lay.setSpacing(8)
+        sn_title = QLabel("SN:")
+        sn_title.setFont(QFont("Microsoft YaHei", 10, QFont.Bold))
+        sn_title.setStyleSheet("color: #dddddd;")
+        sn_lay.addWidget(sn_title)
+        self.sn_label = QLabel("--")
+        self.sn_label.setFont(QFont("Consolas", 10, QFont.Bold))
+        self.sn_label.setStyleSheet("color: #cccccc;")
+        sn_lay.addWidget(self.sn_label)
+        sn_lay.addStretch()
+        self.sn_wrap = sn_wrap
+        grid.addWidget(sn_wrap, 4, 0, 1, 2)
         # 两列等宽、内容靠上排，避免出现横向滚动条
         for col in range(2):
             grid.setColumnStretch(col, 1)
