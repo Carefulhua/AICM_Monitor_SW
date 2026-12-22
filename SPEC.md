@@ -126,7 +126,7 @@ ui/
   panel_overview.py        总览（20 电压卡 4 列，分行备注「系统电源」「MCU域」「SOC 域」；末行 DC1V8S/SYS_VIN_SV/AD1/AD2 合并一行 + 2 温度卡 + 报文健康 LED + 异常计数）
   panel_verdict.py         自动判定（全 PASS 绿框 / 任意 FAIL 红框 + 分组明细）
   panel_camera.py          相机（11 路 × 3 状态 LED + FPS + I2C 链路状态 + Rc + json 缺失；列标题标注 CamN (Vx)：Cam0→V1、Cam1→V2、Cam2→V3、Cam3→V5、Cam4→V6、Cam5→V7、Cam6→V9、Cam7→V10、Cam8→V11、Cam9→V13、Cam10→V14；I2C Ser 标签同步备注 `I2C0 Ser (V1)` … `I2C10 Ser (V14)`）
-  panel_io.py              IO 状态（HSD/LSD/通信/CAN/SOC 组 + 错误计数，不含 I2C；以太网链路标签含端口/连接位置备注）
+  panel_io.py              IO 状态两列紧凑排版（HSD|LSD、UART|SPI/SSD、CAN|SOC，底部以太网跨两列；不含 I2C；以太网标签两行：名称/端口连接备注）
   panel_curves.py          曲线（电压/板温/FPS 三子图，通道勾选）
   panel_log.py             报文日志（时间/ID/报文/hex/解析值，超时红显）
 ```
